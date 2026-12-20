@@ -2,82 +2,96 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lee Valley 3D Ice Roughness Scanner (Three.js)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Lee Valley Live Autonomous Gyro & Ice Tracker</title>
   <style>
     :root {
-      --bg: #0b101b;
-      --panel: rgba(16, 24, 40, 0.88);
+      --bg: #070b14;
+      --panel: rgba(13, 20, 34, 0.88);
       --border: rgba(148, 163, 184, 0.22);
       --accent: #38bdf8;
+      --good: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
       --text: #f1f5f9;
       --muted: #94a3b8;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
-    #canvas-container { position: fixed; inset: 0; }
+    #canvas-wrap { position: fixed; inset: 0; }
 
     #hud {
-      position: fixed; top: 14px; left: 14px; width: 325px; max-height: calc(100vh - 28px);
-      overflow-y: auto; background: var(--panel); backdrop-filter: blur(14px);
-      border: 1px solid var(--border); border-radius: 14px; padding: 16px; z-index: 10;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      position: fixed; top: 12px; left: 12px; width: 330px; max-height: calc(100vh - 24px);
+      overflow-y: auto; background: var(--panel); backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; z-index: 20; box-shadow: 0 20px 50px rgba(0,0,0,0.55);
     }
-    h1 { font-size: 16px; margin: 0 0 4px; font-weight: 700; letter-spacing: -0.2px; }
-    .sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
-
-    .dropzone {
-      border: 1.5px dashed var(--accent); border-radius: 10px; padding: 14px 10px;
-      text-align: center; cursor: pointer; background: rgba(56, 189, 248, 0.07);
-      transition: background 0.15s; margin-bottom: 10px;
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .header h1 { font-size: 15px; margin: 0; font-weight: 700; }
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(56,189,248,0.16); color: var(--accent); letter-spacing: 0.5px; text-transform: uppercase;
     }
-    .dropzone.drag { background: rgba(56, 189, 248, 0.2); }
-    .dropzone strong { display: block; font-size: 13px; color: var(--accent); }
-    .dropzone span { font-size: 11px; color: var(--muted); }
-    input[type="file"] { display: none; }
+    .badge.cal { background: rgba(245,158,11,0.2); color: var(--warn); }
+    .badge.live { background: rgba(16,185,129,0.2); color: var(--good); }
+    .badge.err { background: rgba(239,68,68,0.2); color: var(--bad); }
 
-    .btn-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    #httpsWarn {
+      display: none; font-size: 11px; line-height: 1.35; color: #fecaca;
+      background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4);
+      border-radius: 10px; padding: 8px 10px; margin-bottom: 10px;
+    }
+
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     button {
-      flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: rgba(255,255,255,0.06); color: var(--text); font-size: 12px;
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07); color: var(--text); font-size: 12px;
       font-weight: 600; cursor: pointer; transition: 0.15s;
     }
-    button:hover { background: rgba(255,255,255,0.13); }
-    button.primary { background: var(--accent); color: #082f49; border-color: transparent; }
-    button.primary:hover { filter: brightness(1.08); }
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--accent); color: #082f49; border-color: transparent; grid-column: span 2; font-size: 13px; }
+    button.danger { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.45); color: #fecaca; }
 
-    .control { margin-bottom: 10px; }
-    .control label { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
-    .control input[type="range"] { width: 100%; accent-color: var(--accent); }
-    select {
-      width: 100%; padding: 6px 8px; border-radius: 7px; background: #162033;
-      color: var(--text); border: 1px solid var(--border); font-size: 12px;
-    }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .m-card { background: rgba(255,255,255,0.04); border-radius: 9px; padding: 7px; text-align: center; }
+    .m-card .k { font-size: 9.5px; color: var(--muted); text-transform: uppercase; }
+    .m-card .v { font-size: 14px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-    .stats {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;
-      padding-top: 12px; border-top: 1px solid var(--border);
-    }
-    .stat { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 8px; }
-    .stat .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-    .stat .v { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .scope-wrap { background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 10px; padding: 6px; margin-bottom: 10px; }
+    .scope-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+    canvas.scope { width: 100%; height: 48px; display: block; }
 
-    #status { font-size: 11.5px; color: #7dd3fc; margin-top: 10px; line-height: 1.35; }
-    .legend {
-      margin-top: 12px; font-size: 11px; color: var(--muted);
-      display: flex; align-items: center; gap: 8px;
+    #miniMapWrap {
+      position: fixed; right: 12px; bottom: 12px; width: 210px; background: var(--panel);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 14px; padding: 8px; z-index: 20;
     }
-    .bar {
-      flex: 1; height: 8px; border-radius: 4px;
-      background: linear-gradient(90deg, #10b981, #eab308, #f97316, #ef4444);
+    #miniMapWrap .title { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 4px; }
+    #miniCanvas { width: 100%; height: 98px; display: block; border-radius: 6px; background: #091120; }
+
+    #statusText { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .row-ctrl { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .row-ctrl input { width: 130px; accent-color: var(--accent); }
+
+    /* OLED Pocket Blackout Shield */
+    #blackout {
+      position: fixed; inset: 0; background: #000000; z-index: 100; display: none;
+      flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      user-select: none; -webkit-user-select: none;
     }
+    #blackout.active { display: flex; }
+    #blackout .p1 { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.28); letter-spacing: 1px; }
+    #blackout .p2 { font-size: 11px; color: rgba(255,255,255,0.18); margin-top: 8px; }
+
     @media (max-width: 640px) {
-      #hud { width: calc(100vw - 20px); left: 10px; top: 10px; max-height: 46vh; }
+      #hud { width: calc(100vw - 20px); left: 10px; top: 10px; max-height: 52vh; }
+      #miniMapWrap { width: 165px; right: 10px; bottom: 10px; }
+      #miniCanvas { height: 78px; }
     }
   </style>
 
-  <!-- JSZip for unzipping Sensor Logger exports directly in browser -->
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script type="importmap">
     {
       "imports": {
@@ -88,52 +102,58 @@
   </script>
 </head>
 <body>
-  <div id="canvas-container"></div>
+  <div id="canvas-wrap"></div>
 
   <div id="hud">
-    <h1>Lee Valley 3D Ice Scanner</h1>
-    <div class="sub">60m × 30m Olympic Pad • Client-Side IMU DSP</div>
-
-    <label class="dropzone" id="dropzone">
-      <input type="file" id="fileInput" accept=".zip,.csv" />
-      <strong>Upload Sensor Logger .ZIP or .CSV</strong>
-      <span>Tap to browse or drag &amp; drop here</span>
-    </label>
-
-    <div class="btn-row">
-      <button class="primary" id="demoBtn">Load Demo Scan</button>
-      <button id="wireBtn">Toggle Mesh</button>
+    <div class="header">
+      <h1>Live Autonomous Ice Tracker</h1>
+      <span class="badge" id="stateBadge">IDLE</span>
     </div>
 
-    <div class="control">
-      <label><span>Pad Label</span></label>
-      <select id="padSelect">
-        <option value="Competition Pad">Competition Pad (60m × 30m)</option>
-        <option value="Leisure Pad">Leisure Pad (60m × 30m)</option>
-      </select>
+    <div id="httpsWarn">
+      <strong>HTTPS Required for iPhone Sensors:</strong> This page is not on HTTPS, so iOS blocks live Gyro access. Host on Netlify Drop / GitHub Pages for live skating, or click <strong>Autonomous Demo Bot</strong> below to test.
     </div>
 
-    <div class="control">
-      <label><span>Distance from Boards (Inset)</span><span id="insetVal">1.5 m</span></label>
-      <input type="range" id="insetSlider" min="0.5" max="4.5" step="0.25" value="1.5" />
+    <div class="btn-grid">
+      <button class="primary" id="btnStartLive">Start Live Gyro Tracker (Ask Permission)</button>
+      <button id="btnDemo">Autonomous Demo Bot</button>
+      <button id="btnBlackout">Pocket Blackout</button>
+      <button id="btnCamMode">Follow Cam: OFF</button>
+      <button id="btnExport">Export CSV</button>
+      <button class="danger" id="btnReset" style="grid-column: span 2;">Stop &amp; Reset Rink</button>
     </div>
 
-    <div class="control">
-      <label><span>3D Peak Height Scale</span><span id="heightVal">1.0×</span></label>
-      <input type="range" id="heightSlider" min="0.2" max="2.5" step="0.1" value="1.0" />
+    <div class="metrics">
+      <div class="m-card"><div class="k">Roughness</div><div class="v" id="valRough">0.0</div></div>
+      <div class="m-card"><div class="k">Est Speed</div><div class="v" id="valSpeed">0.0 m/s</div></div>
+      <div class="m-card"><div class="k">Heading</div><div class="v" id="valHead">0°</div></div>
+      <div class="m-card"><div class="k">Laps Lock</div><div class="v" id="valLaps">0.00</div></div>
+      <div class="m-card"><div class="k">Motion State</div><div class="v" id="valMotion">STOP</div></div>
+      <div class="m-card"><div class="k">Rate / Bias</div><div class="v" id="valFs">-- Hz</div></div>
     </div>
 
-    <div class="stats">
-      <div class="stat"><div class="k">Mean Roughness</div><div class="v" id="stMean">--</div></div>
-      <div class="stat"><div class="k">Peak Rut Spike</div><div class="v" id="stMax">--</div></div>
-      <div class="stat"><div class="k">Laps Matched</div><div class="v" id="stLaps">--</div></div>
-      <div class="stat"><div class="k">Worst Zone</div><div class="v" id="stZone">--</div></div>
+    <div class="scope-wrap">
+      <div class="scope-label"><span>Ice Chatter (10–26 Hz)</span><span id="valKurt">K: 3.0</span></div>
+      <canvas class="scope" id="scopeCanvas" width="300" height="48"></canvas>
     </div>
 
-    <div class="legend">
-      <span>Smooth</span><div class="bar"></div><span>Rough / Ruts</span>
+    <div class="row-ctrl">
+      <span>Board Inset (<span id="lblInset">1.5m</span>)</span>
+      <input type="range" id="rngInset" min="0.5" max="4.5" step="0.25" value="1.5" />
     </div>
-    <div id="status">Ready. Upload a Sensor Logger .zip or click "Load Demo Scan".</div>
+
+    <div id="statusText">Tap "Start Live Gyro Tracker" on the straightaway, slip iPhone into a snug pocket, and skate!</div>
+  </div>
+
+  <div id="miniMapWrap">
+    <div class="title"><span>2D LIVE RADAR</span><span id="lblDir">AUTO CW/CCW</span></div>
+    <canvas id="miniCanvas" width="200" height="100"></canvas>
+  </div>
+
+  <div id="blackout">
+    <div class="p1">LIVE SCANNING IN POCKET</div>
+    <div class="p2" id="blackoutStat">0.0 laps • Roughness 0.0</div>
+    <div class="p2">Double-tap anywhere to wake screen</div>
   </div>
 
   <script type="module">
@@ -141,118 +161,11 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     // =========================================================================
-    // 1. THREE.JS SCENE SETUP (60m x 30m OLYMPIC RINK)
-    // =========================================================================
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b101b);
-    scene.fog = new THREE.FogExp2(0x0b101b, 0.0055);
-
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 400);
-    camera.position.set(0, 42, 54);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controls.target.set(0, 1, 0);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
-    dirLight.position.set(25, 45, 25);
-    scene.add(dirLight);
-    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.45);
-    fillLight.position.set(-30, 20, -25);
-    scene.add(fillLight);
-
-    const vizGroup = new THREE.Group();
-    scene.add(vizGroup);
-
-    let surfaceMesh = null;
-    let wireMesh = null;
-    let showWireframe = false;
-    let lastRawData = null;
-
-    function insideOlympicRink(x, z, L = 60, W = 30, R = 8.5) {
-      const hx = L / 2 - R, hz = W / 2 - R;
-      const dx = Math.max(0, Math.abs(x) - hx);
-      const dz = Math.max(0, Math.abs(z) - hz);
-      return (dx * dx + dz * dz) <= (R * R + 1e-6);
-    }
-
-    function buildRinkBaseMarkings() {
-      const baseGroup = new THREE.Group();
-
-      // Perimeter stadium outline (Dasher Boards at y = 0 & top of boards at y = 1.07m)
-      const pts = [];
-      const L = 60, W = 30, R = 8.5;
-      const hx = L / 2 - R, hz = W / 2 - R;
-      const addArc = (cx, cz, a0, a1, steps = 18) => {
-        for (let i = 0; i <= steps; i++) {
-          const a = a0 + (a1 - a0) * (i / steps);
-          pts.push(new THREE.Vector3(cx + R * Math.cos(a), 0.03, cz + R * Math.sin(a)));
-        }
-      };
-      addArc(hx, -hz, -Math.PI / 2, 0);
-      addArc(hx, hz, 0, Math.PI / 2);
-      addArc(-hx, hz, Math.PI / 2, Math.PI);
-      addArc(-hx, -hz, Math.PI, 1.5 * Math.PI);
-      pts.push(pts[0].clone());
-
-      const boardGeo = new THREE.BufferGeometry().setFromPoints(pts);
-      baseGroup.add(new THREE.Line(boardGeo, new THREE.LineBasicMaterial({ color: 0xe2e8f0 })));
-
-      const topPts = pts.map(p => new THREE.Vector3(p.x, 1.07, p.z));
-      baseGroup.add(new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(topPts),
-        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 })
-      ));
-
-      // Ice floor markings (Red center, Blue lines, Goal lines, Center circle)
-      const addLine = (x1, z1, x2, z2, color) => {
-        const g = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(x1, 0.02, z1),
-          new THREE.Vector3(x2, 0.02, z2),
-        ]);
-        baseGroup.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color })));
-      };
-      addLine(0, -14.8, 0, 14.8, 0xef4444);      // Center Red Line
-      addLine(-8.8, -14.8, -8.8, 14.8, 0x3b82f6); // Blue Line West
-      addLine(8.8, -14.8, 8.8, 14.8, 0x3b82f6);   // Blue Line East
-      addLine(-26, -12.0, -26, 12.0, 0xef4444);   // Goal Line West
-      addLine(26, -12.0, 26, 12.0, 0xef4444);     // Goal Line East
-
-      const circPts = [];
-      for (let i = 0; i <= 48; i++) {
-        const a = (i / 48) * Math.PI * 2;
-        circPts.push(new THREE.Vector3(4.5 * Math.cos(a), 0.02, 4.5 * Math.sin(a)));
-      }
-      baseGroup.add(new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(circPts),
-        new THREE.LineBasicMaterial({ color: 0x3b82f6 })
-      ));
-
-      // Subtle under-ice floor
-      const floorGeo = new THREE.PlaneGeometry(62, 32);
-      floorGeo.rotateX(-Math.PI / 2);
-      const floorMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-      const floor = new THREE.Mesh(floorGeo, floorMat);
-      floor.position.y = -0.05;
-      baseGroup.add(floor);
-
-      return baseGroup;
-    }
-
-    // =========================================================================
-    // 2. OLYMPIC PARAMETRIC GEOMETRY & CLIENT-SIDE DSP ENGINE
+    // 1. LEE VALLEY 60m x 30m (R = 8.5m) PARAMETRIC RINK ENGINE
     // =========================================================================
     class OlympicRink {
       constructor(inset = 1.5) {
+        this.inset = inset;
         this.L = 60.0 - 2.0 * inset;
         this.W = 30.0 - 2.0 * inset;
         this.R = Math.max(1.0, 8.5 - inset);
@@ -267,485 +180,821 @@
           1.5 * this.sx + 3.5 * this.sc + 2.0 * this.sy,
         ];
       }
-      arcToXZ(sVal, ccw = false) {
-        let s = ((sVal % this.lapLength) + this.lapLength) % this.lapLength;
+
+      arcToPose(sVal, ccw = false) {
+        const s = ((sVal % this.lapLength) + this.lapLength) % this.lapLength;
         const hx = 0.5 * this.sx, hz = 0.5 * this.sy, r = this.R;
         const b1 = hx, b2 = b1 + this.sc, b3 = b2 + this.sy, b4 = b3 + this.sc;
         const b5 = b4 + this.sx, b6 = b5 + this.sc, b7 = b6 + this.sy, b8 = b7 + this.sc;
-        let x = 0, z = 0;
-        if (s < b1) { x = s; z = hz + r; }
-        else if (s < b2) { const a = (s - b1) / r; x = hx + r * Math.sin(a); z = hz + r * Math.cos(a); }
-        else if (s < b3) { x = hx + r; z = hz - (s - b2); }
-        else if (s < b4) { const a = (s - b3) / r; x = hx + r * Math.cos(a); z = -hz - r * Math.sin(a); }
-        else if (s < b5) { x = hx - (s - b4); z = -hz - r; }
-        else if (s < b6) { const a = (s - b5) / r; x = -hx - r * Math.sin(a); z = -hz - r * Math.cos(a); }
-        else if (s < b7) { x = -hx - r; z = -hz + (s - b6); }
-        else if (s < b8) { const a = (s - b7) / r; x = -hx - r * Math.cos(a); z = hz + r * Math.sin(a); }
-        else { x = -hx + (s - b8); z = hz + r; }
-        return { x, z: ccw ? -z : z };
+        let x = 0, z = 0, tx = 1, tz = 0;
+
+        if (s < b1) { x = s; z = hz + r; tx = 1; tz = 0; }
+        else if (s < b2) { const a = (s - b1) / r; x = hx + r * Math.sin(a); z = hz + r * Math.cos(a); tx = Math.cos(a); tz = -Math.sin(a); }
+        else if (s < b3) { x = hx + r; z = hz - (s - b2); tx = 0; tz = -1; }
+        else if (s < b4) { const a = (s - b3) / r; x = hx + r * Math.cos(a); z = -hz - r * Math.sin(a); tx = -Math.sin(a); tz = -Math.cos(a); }
+        else if (s < b5) { x = hx - (s - b4); z = -hz - r; tx = -1; tz = 0; }
+        else if (s < b6) { const a = (s - b5) / r; x = -hx - r * Math.sin(a); z = -hz - r * Math.cos(a); tx = -Math.cos(a); tz = Math.sin(a); }
+        else if (s < b7) { x = -hx - r; z = -hz + (s - b6); tx = 0; tz = 1; }
+        else if (s < b8) { const a = (s - b7) / r; x = -hx - r * Math.cos(a); z = hz + r * Math.sin(a); tx = Math.sin(a); tz = Math.cos(a); }
+        else { x = -hx + (s - b8); z = hz + r; tx = 1; tz = 0; }
+
+        if (ccw) { z = -z; tz = -tz; }
+        return { x, z, yawRad: Math.atan2(tz, tx) };
       }
     }
 
-    function interp1D(tTarget, tSrc, vSrc) {
-      const out = new Float64Array(tTarget.length);
-      let j = 0;
-      for (let i = 0; i < tTarget.length; i++) {
-        const t = tTarget[i];
-        while (j < tSrc.length - 2 && tSrc[j + 1] < t) j++;
-        const t0 = tSrc[j], t1 = tSrc[j + 1] ?? t0;
-        const frac = (t1 > t0) ? Math.max(0, Math.min(1, (t - t0) / (t1 - t0))) : 0;
-        out[i] = vSrc[j] + frac * ((vSrc[j + 1] ?? vSrc[j]) - vSrc[j]);
-      }
-      return out;
+    function insideRink(x, z, L = 60, W = 30, R = 8.5) {
+      const hx = L / 2 - R, hz = W / 2 - R;
+      const dx = Math.max(0, Math.abs(x) - hx);
+      const dz = Math.max(0, Math.abs(z) - hz);
+      return (dx * dx + dz * dz) <= (R * R + 1e-6);
     }
 
-    function designBiquad(type, fc, fs) {
+    // =========================================================================
+    // 2. THREE.JS 3D LIVE SCENE + INCREMENTAL HEATMAP MESH
+    // =========================================================================
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b14);
+    scene.fog = new THREE.FogExp2(0x070b14, 0.005);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 400);
+    camera.position.set(0, 40, 52);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.target.set(0, 0.5, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+    sun.position.set(22, 42, 24);
+    scene.add(sun);
+
+    // Rink Lines & Boards
+    (function addRinkMarkings() {
+      const pts = [];
+      const L = 60, W = 30, R = 8.5, hx = L/2 - R, hz = W/2 - R;
+      const arc = (cx, cz, a0, a1) => {
+        for (let i = 0; i <= 18; i++) {
+          const a = a0 + (a1 - a0) * (i / 18);
+          pts.push(new THREE.Vector3(cx + R * Math.cos(a), 0.04, cz + R * Math.sin(a)));
+        }
+      };
+      arc(hx, -hz, -Math.PI/2, 0); arc(hx, hz, 0, Math.PI/2);
+      arc(-hx, hz, Math.PI/2, Math.PI); arc(-hx, -hz, Math.PI, 1.5*Math.PI);
+      pts.push(pts[0].clone());
+
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xe2e8f0 })));
+      scene.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p.x, 1.07, p.z))),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 })
+      ));
+
+      const line = (x1, z1, x2, z2, col) => scene.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1, 0.03, z1), new THREE.Vector3(x2, 0.03, z2)]),
+        new THREE.LineBasicMaterial({ color: col })
+      ));
+      line(0, -14.8, 0, 14.8, 0xef4444);
+      line(-8.8, -14.8, -8.8, 14.8, 0x3b82f6);
+      line(8.8, -14.8, 8.8, 14.8, 0x3b82f6);
+      line(-26, -12, -26, 12, 0xef4444);
+      line(26, -12, 26, 12, 0xef4444);
+
+      const cPts = [];
+      for (let i = 0; i <= 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        cPts.push(new THREE.Vector3(4.5 * Math.cos(a), 0.03, 4.5 * Math.sin(a)));
+      }
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cPts), new THREE.LineBasicMaterial({ color: 0x3b82f6 })));
+    })();
+
+    // Incremental 91 x 46 Live Heatmap Surface
+    const NX = 91, NZ = 46;
+    const gridX = new Float32Array(NX), gridZ = new Float32Array(NZ);
+    for (let ix = 0; ix < NX; ix++) gridX[ix] = -30 + (60 * ix) / (NX - 1);
+    for (let iz = 0; iz < NZ; iz++) gridZ[iz] = -15 + (30 * iz) / (NZ - 1);
+
+    const gridW = new Float32Array(NX * NZ);
+    const gridV = new Float32Array(NX * NZ);
+    const vertMap = new Int32Array(NX * NZ).fill(-1);
+    const positions = [], colors = [], indices = [];
+    let vCount = 0;
+
+    for (let iz = 0; iz < NZ; iz++) {
+      for (let ix = 0; ix < NX; ix++) {
+        if (insideRink(gridX[ix], gridZ[iz])) {
+          positions.push(gridX[ix], 0.05, gridZ[iz]);
+          colors.push(0.06, 0.12, 0.22); // Unscanned dark ice blue
+          vertMap[iz * NX + ix] = vCount++;
+        }
+      }
+    }
+    for (let iz = 0; iz < NZ - 1; iz++) {
+      for (let ix = 0; ix < NX - 1; ix++) {
+        const a = vertMap[iz * NX + ix], b = vertMap[iz * NX + ix + 1];
+        const c = vertMap[(iz + 1) * NX + ix], d = vertMap[(iz + 1) * NX + ix + 1];
+        if (a >= 0 && b >= 0 && c >= 0) indices.push(a, c, b);
+        if (b >= 0 && c >= 0 && d >= 0) indices.push(b, c, d);
+      }
+    }
+
+    const surfGeo = new THREE.BufferGeometry();
+    const posAttr = new THREE.Float32BufferAttribute(positions, 3);
+    const colAttr = new THREE.Float32BufferAttribute(colors, 3);
+    surfGeo.setAttribute('position', posAttr);
+    surfGeo.setAttribute('color', colAttr);
+    surfGeo.setIndex(indices);
+    surfGeo.computeVertexNormals();
+
+    const surfMesh = new THREE.Mesh(surfGeo, new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.35, metalness: 0.1, side: THREE.DoubleSide, transparent: true, opacity: 0.92
+    }));
+    scene.add(surfMesh);
+
+    // Glowing Skater Beacon + Heading Arrow + Live Path Ribbon
+    const skaterGroup = new THREE.Group();
+    const beaconMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.75, 1.4, 16),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 })
+    );
+    beaconMesh.position.y = 0.75;
+    skaterGroup.add(beaconMesh);
+
+    const noseMesh = new THREE.Mesh(
+      new THREE.ConeGeometry(0.42, 1.2, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.5 })
+    );
+    noseMesh.rotation.z = -Math.PI / 2;
+    noseMesh.position.set(1.0, 0.75, 0);
+    skaterGroup.add(noseMesh);
+
+    const pulseRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.9, 1.35, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+    );
+    pulseRing.rotation.x = -Math.PI / 2;
+    pulseRing.position.y = 0.12;
+    skaterGroup.add(pulseRing);
+    scene.add(skaterGroup);
+
+    const MAX_TRAIL = 3000;
+    const trailPos = new Float32Array(MAX_TRAIL * 3);
+    const trailCol = new Float32Array(MAX_TRAIL * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+    trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
+    trailGeo.setDrawRange(0, 0);
+    const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColors: true }));
+    scene.add(trailLine);
+    let trailCount = 0;
+
+    function scoreToRGB(score) {
+      const s = Math.max(0, Math.min(100, score)) / 100;
+      const c = new THREE.Color();
+      if (s < 0.35) c.lerpColors(new THREE.Color(0x10b981), new THREE.Color(0xeab308), s / 0.35);
+      else if (s < 0.70) c.lerpColors(new THREE.Color(0xeab308), new THREE.Color(0xf97316), (s - 0.35) / 0.35);
+      else c.lerpColors(new THREE.Color(0xf97316), new THREE.Color(0xef4444), (s - 0.70) / 0.30);
+      return c;
+    }
+
+    function splatHeatmap(wx, wz, score) {
+      const sigma2 = 2 * 3.8 * 3.8;
+      const ixMin = Math.max(0, Math.floor(((wx - 9 + 30) / 60) * (NX - 1)));
+      const ixMax = Math.min(NX - 1, Math.ceil(((wx + 9 + 30) / 60) * (NX - 1)));
+      const izMin = Math.max(0, Math.floor(((wz - 9 + 15) / 30) * (NZ - 1)));
+      const izMax = Math.min(NZ - 1, Math.ceil(((wz + 9 + 15) / 30) * (NZ - 1)));
+
+      for (let iz = izMin; iz <= izMax; iz++) {
+        for (let ix = ixMin; ix <= ixMax; ix++) {
+          const vIdx = vertMap[iz * NX + ix];
+          if (vIdx < 0) continue;
+          const dx = gridX[ix] - wx, dz = gridZ[iz] - wz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 81) continue;
+          const w = Math.exp(-d2 / sigma2);
+          const cell = iz * NX + ix;
+          gridW[cell] += w;
+          gridV[cell] += w * score;
+          const val = gridV[cell] / gridW[cell];
+          const col = scoreToRGB(val);
+          posAttr.setY(vIdx, 0.08 + (val / 100) * 5.2);
+          colAttr.setXYZ(vIdx, col.r, col.g, col.b);
+        }
+      }
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+      surfGeo.computeVertexNormals();
+    }
+
+    // =========================================================================
+    // 3. REAL-TIME CAUSAL DSP & AUTONOMOUS CORNER-LOCKED KALMAN TRACKER
+    // =========================================================================
+    function makeBiquad(type, fc, fs) {
       const w0 = 2 * Math.PI * fc / fs;
       const cosW = Math.cos(w0), sinW = Math.sin(w0);
       const alpha = sinW / (2 * Math.SQRT1_2);
       const a0 = 1 + alpha;
       let b0, b1, b2;
-      if (type === 'hp') {
-        b0 = (1 + cosW) / (2 * a0);
-        b1 = -(1 + cosW) / a0;
-        b2 = b0;
-      } else {
-        b0 = (1 - cosW) / (2 * a0);
-        b1 = (1 - cosW) / a0;
-        b2 = b0;
-      }
-      return { b0, b1, b2, a1: (-2 * cosW) / a0, a2: (1 - alpha) / a0 };
+      if (type === 'hp') { b0 = (1 + cosW) / (2 * a0); b1 = -(1 + cosW) / a0; b2 = b0; }
+      else { b0 = (1 - cosW) / (2 * a0); b1 = (1 - cosW) / a0; b2 = b0; }
+      return { b0, b1, b2, a1: (-2 * cosW) / a0, a2: (1 - alpha) / a0, z1: 0, z2: 0 };
     }
-
-    function applyBiquad(x, c) {
-      const y = new Float64Array(x.length);
-      let z1 = 0, z2 = 0;
-      for (let i = 0; i < x.length; i++) {
-        const xi = x[i];
-        const yi = c.b0 * xi + z1;
-        z1 = c.b1 * xi - c.a1 * yi + z2;
-        z2 = c.b2 * xi - c.a2 * yi;
-        y[i] = yi;
-      }
+    function stepBiquad(f, x) {
+      const y = f.b0 * x + f.z1;
+      f.z1 = f.b1 * x - f.a1 * y + f.z2;
+      f.z2 = f.b2 * x - f.a2 * y;
       return y;
     }
 
-    // Zero-phase forward-backward filter with reflection padding
-    function filtfiltBiquad(x, c) {
-      const pad = Math.min(60, x.length - 1);
-      const n = x.length + 2 * pad;
-      const padded = new Float64Array(n);
-      for (let i = 0; i < pad; i++) padded[i] = 2 * x[0] - x[pad - i];
-      for (let i = 0; i < x.length; i++) padded[pad + i] = x[i];
-      for (let i = 0; i < pad; i++) padded[pad + x.length + i] = 2 * x[x.length - 1] - x[x.length - 2 - i];
-
-      const fwd = applyBiquad(padded, c);
-      const rev = new Float64Array(n);
-      for (let i = 0; i < n; i++) rev[i] = fwd[n - 1 - i];
-      const bwd = applyBiquad(rev, c);
-
-      const out = new Float64Array(x.length);
-      for (let i = 0; i < x.length; i++) out[i] = bwd[n - 1 - (pad + i)];
-      return out;
-    }
-
-    function analyzeRawSeries(raw, inset) {
-      const tSrc = raw.t;
-      const dts = [];
-      for (let i = 1; i < tSrc.length; i++) if (tSrc[i] - tSrc[i - 1] > 1e-4) dts.push(tSrc[i] - tSrc[i - 1]);
-      dts.sort((a, b) => a - b);
-      const medianDt = dts.length ? dts[Math.floor(dts.length / 2)] : 0.01;
-      const fs = Math.max(30, Math.min(250, 1.0 / medianDt));
-
-      const tMax = tSrc[tSrc.length - 1];
-      const N = Math.floor(tMax * fs);
-      const tUni = new Float64Array(N);
-      for (let i = 0; i < N; i++) tUni[i] = i / fs;
-
-      const aVert = interp1D(tUni, tSrc, raw.aVert);
-      const yawRaw = interp1D(tUni, tSrc, raw.yaw);
-
-      // Remove stationary gyro yaw bias
-      const straightYaws = [];
-      for (let i = 0; i < N; i++) if (Math.abs(yawRaw[i]) < 0.08) straightYaws.push(yawRaw[i]);
-      let bias = 0;
-      if (straightYaws.length > 30) {
-        straightYaws.sort((a, b) => a - b);
-        bias = straightYaws[Math.floor(straightYaws.length / 2)];
+    class AutonomousIceEngine {
+      constructor() {
+        this.rink = new OlympicRink(1.5);
+        this.reset();
       }
-      const yaw = new Float64Array(N);
-      for (let i = 0; i < N; i++) yaw[i] = yawRaw[i] - bias;
 
-      // Zero-phase 4th-order Butterworth Bandpass (12 Hz -> 44 Hz)
-      const hp = designBiquad('hp', Math.min(12, 0.25 * fs), fs);
-      const lp = designBiquad('lp', Math.min(44, 0.44 * fs), fs);
-      const aHP = filtfiltBiquad(aVert, hp);
-      const aBP = filtfiltBiquad(aHP, lp);
+      reset() {
+        this.state = 'IDLE'; // IDLE | CALIBRATING | ACTIVE
+        this.mode = 'NONE';  // LIVE | DEMO
+        this.fs = 60.0;
+        this.dtCount = 0;
+        this.dtSum = 0;
+        this.lastPerfMs = null;
 
-      // Sliding window RMS & Kurtosis
-      const winN = Math.max(16, Math.round(0.5 * fs));
-      const hopN = Math.max(4, Math.round(0.15 * fs));
-      const windows = [];
-      for (let s = 0; s <= N - winN; s += hopN) {
-        let sumSq = 0, mean = 0;
-        for (let k = 0; k < winN; k++) { const v = aBP[s + k]; mean += v; sumSq += v * v; }
-        mean /= winN;
-        const rms = Math.sqrt(sumSq / winN);
+        // Gravity & Calibration
+        this.gLP = { x: 0, y: 0, z: -9.80665 };
+        this.hasGravityInit = false;
+        this.calTime = 0;
+        this.calYawSamples = [];
+        this.calNoiseSamples = [];
+        this.yawBias = 0;
+        this.noiseFloor = 0.015;
+
+        // Cascaded 4th-order Filters (designed dynamically once fs locks)
+        this.filtersReady = false;
+        this.hp1 = null; this.hp2 = null;
+        this.lp1 = null; this.lp2 = null;
+        this.strideHP = null; this.strideLP = null;
+
+        // Sliding window
+        this.bpBuf = [];
+        this.strideBuf = [];
+        this.scopeBuf = new Float32Array(120);
+        this.samplesSinceEmit = 0;
+
+        // Autonomous Navigation & Corner-Locking
+        this.cumYawRad = 0;
+        this.ccw = null; // auto-detected at 30 deg turn
+        this.nextCornerTargetDeg = 45;
+        this.cornerIndex = 0;
+        this.sEst = 0;
+        this.sAtLastCornerEst = 0;
+        this.sBlendOffset = 0;
+        this.speedScale = 1.0;
+        this.estSpeed = 0;
+        this.zuptCounter = 0;
+        this.motionState = 'STOP';
+        this.lastPose = { x: 0, z: 13.5, yawRad: 0 };
+
+        // Telemetry & Export
+        this.liveScore = 0;
+        this.liveKurt = 3.0;
+        this.recordedRows = [];
+        this.logStartMs = performance.now();
+      }
+
+      initFilters(fs) {
+        const hpFc = Math.min(10.0, 0.22 * fs);
+        const lpFc = Math.min(26.0, 0.43 * fs);
+        this.hp1 = makeBiquad('hp', hpFc, fs);
+        this.hp2 = makeBiquad('hp', hpFc, fs);
+        this.lp1 = makeBiquad('lp', lpFc, fs);
+        this.lp2 = makeBiquad('lp', lpFc, fs);
+
+        this.strideHP = makeBiquad('hp', 1.2, fs);
+        this.strideLP = makeBiquad('lp', 4.5, fs);
+        this.filtersReady = true;
+      }
+
+      ingestSample(axTot, ayTot, azTot, axLin, ayLin, azLin, wxRad, wyRad, wzRad, nowMs) {
+        if (this.state === 'IDLE') return;
+
+        // 1. Auto-measure true sample rate fs
+        let dt = 1 / this.fs;
+        if (this.lastPerfMs !== null) {
+          const rawDt = (nowMs - this.lastPerfMs) / 1000.0;
+          if (rawDt > 0.002 && rawDt < 0.2) {
+            dt = rawDt;
+            this.dtSum += rawDt;
+            this.dtCount++;
+            if (this.dtCount >= 20) {
+              this.fs = Math.max(25, Math.min(200, this.dtCount / this.dtSum));
+              if (!this.filtersReady) this.initFilters(this.fs);
+            }
+          }
+        }
+        this.lastPerfMs = nowMs;
+        if (!this.filtersReady && this.calTime > 0.4) this.initFilters(this.fs);
+
+        // 2. Gravity Vector Extraction (Immune to any pocket tilt)
+        let gxRaw, gyRaw, gzRaw;
+        if (axLin !== null && ayLin !== null && azLin !== null) {
+          gxRaw = axTot - axLin; gyRaw = ayTot - ayLin; gzRaw = azTot - azLin;
+        } else {
+          // Fallback if browser omits linear acceleration
+          gxRaw = axTot; gyRaw = ayTot; gzRaw = azTot;
+        }
+
+        if (!this.hasGravityInit) {
+          this.gLP = { x: gxRaw, y: gyRaw, z: gzRaw };
+          this.hasGravityInit = true;
+        } else {
+          const a = 0.08;
+          this.gLP.x = (1 - a) * this.gLP.x + a * gxRaw;
+          this.gLP.y = (1 - a) * this.gLP.y + a * gyRaw;
+          this.gLP.z = (1 - a) * this.gLP.z + a * gzRaw;
+        }
+
+        const gNorm = Math.max(Math.hypot(this.gLP.x, this.gLP.y, this.gLP.z), 1e-4);
+        const ux = this.gLP.x / gNorm, uy = this.gLP.y / gNorm, uz = this.gLP.z / gNorm;
+
+        // Pure linear user acceleration (g-units) & vertical projection
+        const linX = (axLin !== null ? axLin : (axTot - this.gLP.x)) / 9.80665;
+        const linY = (ayLin !== null ? ayLin : (ayTot - this.gLP.y)) / 9.80665;
+        const linZ = (azLin !== null ? azLin : (azTot - this.gLP.z)) / 9.80665;
+        const aVert = linX * ux + linY * uy + linZ * uz;
+
+        // Pure horizontal turning rate projected onto true vertical axis (no gimbal lock!)
+        const rawYaw = -(wxRad * ux + wyRad * uy + wzRad * uz);
+
+        // 3. Autonomous 2.2-Second Startup Self-Calibration
+        if (this.state === 'CALIBRATING') {
+          this.calTime += dt;
+          this.calYawSamples.push(rawYaw);
+          if (this.filtersReady) {
+            const hp = stepBiquad(this.lp2, stepBiquad(this.lp1, stepBiquad(this.hp2, stepBiquad(this.hp1, aVert))));
+            this.calNoiseSamples.push(Math.abs(hp));
+          }
+          if (this.calTime >= 2.2) {
+            this.calYawSamples.sort((a, b) => a - b);
+            this.yawBias = this.calYawSamples[Math.floor(this.calYawSamples.length / 2)] || 0;
+            if (this.calNoiseSamples.length > 20) {
+              const meanAbs = this.calNoiseSamples.reduce((s, v) => s + v, 0) / this.calNoiseSamples.length;
+              this.noiseFloor = Math.min(0.05, meanAbs * 1.15);
+            }
+            this.state = 'ACTIVE';
+            updateStateBadge('ACTIVE', 'live');
+            document.getElementById('statusText').textContent = 'Calibrated! Skate smooth laps ~1.5m from boards.';
+          }
+          return;
+        }
+
+        // 4. Filter into Ice Chatter (10-26 Hz) & Stride Cadence (1.2-4.5 Hz)
+        const chatter = stepBiquad(this.lp2, stepBiquad(this.lp1, stepBiquad(this.hp2, stepBiquad(this.hp1, aVert))));
+        const stride = stepBiquad(this.strideLP, stepBiquad(this.strideHP, aVert));
+
+        // Update oscilloscope buffer
+        this.scopeBuf.copyWithin(0, 1);
+        this.scopeBuf[this.scopeBuf.length - 1] = chatter;
+
+        this.bpBuf.push(chatter);
+        this.strideBuf.push(stride);
+        const winLen = Math.max(12, Math.round(0.45 * this.fs));
+        if (this.bpBuf.length > winLen) { this.bpBuf.shift(); this.strideBuf.shift(); }
+
+        // 5. ZUPT (Zero-Velocity Update) + Dynamic Speed Estimator
+        const yawCorr = rawYaw - this.yawBias;
+        const instantEnergy = Math.abs(stride) + Math.abs(chatter);
+
+        if (instantEnergy < 0.022 && Math.abs(yawCorr) < 0.06) {
+          this.zuptCounter += dt;
+        } else {
+          this.zuptCounter = Math.max(0, this.zuptCounter - dt * 2.5);
+        }
+
+        if (this.zuptCounter > 0.45) {
+          // Stationary: zero speed + slowly refine gyro bias
+          this.motionState = 'STOP';
+          this.estSpeed = 0;
+          this.yawBias = 0.97 * this.yawBias + 0.03 * rawYaw;
+        } else {
+          // Moving: estimate skating speed from stride RMS + vibration presence
+          let strideSq = 0;
+          for (let i = 0; i < this.strideBuf.length; i++) strideSq += this.strideBuf[i] ** 2;
+          const strideRms = Math.sqrt(strideSq / Math.max(1, this.strideBuf.length));
+
+          const baseCruise = 4.6;
+          const rawSpeed = strideRms > 0.03 ? Math.min(7.8, 3.2 + strideRms * 12.0) : baseCruise;
+          this.estSpeed = rawSpeed * this.speedScale;
+          this.motionState = Math.abs(yawCorr) > 0.22 ? 'TURN' : (strideRms > 0.05 ? 'SKATE' : 'GLIDE');
+
+          // Integrate heading & forward arc length
+          this.cumYawRad += yawCorr * dt;
+          this.sEst += this.estSpeed * dt;
+        }
+
+        // Decay corner-snap blend smoothly so beacon never jumps harshly
+        this.sBlendOffset *= Math.exp(-dt * 4.5);
+
+        // 6. Autonomous Direction Detection & Corner-Locking
+        const deg = this.cumYawRad * (180 / Math.PI);
+        if (this.ccw === null && Math.abs(deg) > 28) {
+          this.ccw = deg > 0;
+          document.getElementById('lblDir').textContent = this.ccw ? 'AUTO: CCW' : 'AUTO: CW';
+        }
+
+        const absDeg = this.ccw === null ? Math.abs(deg) : (this.ccw ? deg : -deg);
+        if (absDeg >= this.nextCornerTargetDeg) {
+          const lapIdx = Math.floor(this.cornerIndex / 4);
+          const cIdx = this.cornerIndex % 4;
+          const sTrueCorner = lapIdx * this.rink.lapLength + this.rink.cornerS[cIdx];
+
+          // Adapt speed scale after first straightaway lock
+          if (this.cornerIndex >= 1) {
+            const prevLap = Math.floor((this.cornerIndex - 1) / 4);
+            const prevC = (this.cornerIndex - 1) % 4;
+            const sPrevTrue = prevLap * this.rink.lapLength + this.rink.cornerS[prevC];
+            const dsTrue = sTrueCorner - sPrevTrue;
+            const dsEst = this.sEst - this.sAtLastCornerEst;
+            if (dsEst > 5.0) {
+              const ratio = dsTrue / dsEst;
+              this.speedScale = Math.max(0.65, Math.min(1.45, 0.55 * this.speedScale + 0.45 * (this.speedScale * ratio)));
+            }
+          }
+
+          // Lock position smoothly onto exact Olympic corner
+          this.sBlendOffset = (this.sEst + this.sBlendOffset) - sTrueCorner;
+          this.sEst = sTrueCorner;
+          this.sAtLastCornerEst = sTrueCorner;
+
+          this.cornerIndex++;
+          this.nextCornerTargetDeg += 90;
+        }
+
+        // Update Live Pose
+        const sRender = this.sEst + this.sBlendOffset;
+        this.lastPose = this.rink.arcToPose(sRender, this.ccw === true);
+        skaterGroup.position.set(this.lastPose.x, 0, this.lastPose.z);
+        skaterGroup.rotation.y = -this.lastPose.yawRad;
+
+        // 7. Emit Roughness Window every ~0.22s when moving
+        this.samplesSinceEmit++;
+        const emitEvery = Math.max(6, Math.round(0.22 * this.fs));
+        if (this.bpBuf.length >= winLen && this.samplesSinceEmit >= emitEvery) {
+          this.samplesSinceEmit = 0;
+          this.computeAndPaintWindow(sRender);
+        }
+      }
+
+      computeAndPaintWindow(sRender) {
+        const n = this.bpBuf.length;
+        let mean = 0, sumSq = 0;
+        for (let i = 0; i < n; i++) { mean += this.bpBuf[i]; sumSq += this.bpBuf[i] ** 2; }
+        mean /= n;
+        const rms = Math.max(0, Math.sqrt(sumSq / n) - this.noiseFloor);
 
         let m2 = 0, m4 = 0;
-        for (let k = 0; k < winN; k++) {
-          const d = aBP[s + k] - mean;
+        for (let i = 0; i < n; i++) {
+          const d = this.bpBuf[i] - mean;
           const d2 = d * d;
           m2 += d2; m4 += d2 * d2;
         }
-        m2 /= winN; m4 /= winN;
-        const kurt = (rms > 1e-6 && m2 > 1e-12) ? (m4 / (m2 * m2)) : 3.0;
-        windows.push({ t: 0.5 * (tUni[s] + tUni[s + winN - 1]), rms, kurt });
-      }
+        m2 /= n; m4 /= n;
+        const kurt = (rms > 1e-4 && m2 > 1e-10) ? Math.min(20, m4 / (m2 * m2)) : 3.0;
 
-      // Smooth yaw & integrate unwrapped heading
-      const cumDeg = new Float64Array(N);
-      let accDeg = 0;
-      const dt = 1.0 / fs;
-      for (let i = 0; i < N; i++) {
-        accDeg += yaw[i] * dt * (180 / Math.PI);
-        cumDeg[i] = accDeg;
-      }
+        // Speed-normalized ice roughness (0 - 100)
+        const vNorm = Math.max(2.2, Math.min(9.5, this.estSpeed || 4.8));
+        const rmsNorm = rms * Math.pow(5.0 / vNorm, 1.3);
+        const rutPen = Math.max(0, kurt - 3.3) * 2.4;
+        const score = Math.max(0, Math.min(100, rmsNorm * 430.0 + rutPen));
 
-      const ccw = cumDeg[N - 1] > 0;
-      const signedDeg = new Float64Array(N);
-      let maxMono = -1e9;
-      const monoDeg = new Float64Array(N);
-      for (let i = 0; i < N; i++) {
-        signedDeg[i] = ccw ? cumDeg[i] : -cumDeg[i];
-        if (signedDeg[i] > maxMono) maxMono = signedDeg[i];
-        monoDeg[i] = maxMono;
-      }
+        this.liveScore = score;
+        this.liveKurt = kurt;
 
-      const rink = new OlympicRink(inset);
-      const crossings = [];
-      for (let d = 45; d < maxMono - 5; d += 90) crossings.push(d);
+        if (this.motionState !== 'STOP') {
+          splatHeatmap(this.lastPose.x, this.lastPose.z, score);
 
-      let mapped = [];
-      let lapText = '';
-
-      if (crossings.length >= 4) {
-        const tCorners = interp1D(new Float64Array(crossings), monoDeg, tUni);
-        const sCorners = crossings.map((_, k) => Math.floor(k / 4) * rink.lapLength + rink.cornerS[k % 4]);
-        const tStart = tCorners[0], tEnd = tCorners[tCorners.length - 1];
-        const filtered = windows.filter(w => w.t >= tStart && w.t <= tEnd);
-        const sMapped = interp1D(new Float64Array(filtered.map(w => w.t)), tCorners, new Float64Array(sCorners));
-        mapped = filtered.map((w, i) => ({ ...w, s: sMapped[i] }));
-        lapText = `${(crossings.length / 4).toFixed(2)}`;
-      } else {
-        mapped = windows.map(w => ({ ...w, s: w.t * 5.0 }));
-        lapText = `~${((mapped[mapped.length - 1]?.s || 0) / rink.lapLength).toFixed(2)} (est)`;
-      }
-
-      // Speed normalization & coordinates
-      for (let i = 0; i < mapped.length; i++) {
-        const prev = mapped[Math.max(0, i - 1)];
-        const next = mapped[Math.min(mapped.length - 1, i + 1)];
-        const dtW = Math.max(1e-3, next.t - prev.t);
-        const speed = (i === 0 && mapped.length === 1) ? 5.0 : Math.abs(next.s - prev.s) / dtW;
-        const vClamp = Math.max(2.0, Math.min(10.0, speed));
-        const rmsNorm = mapped[i].rms * Math.pow(5.0 / vClamp, 1.3);
-        const rutPen = Math.max(0, mapped[i].kurt - 3.2) * 2.5;
-        mapped[i].score = Math.max(0, Math.min(100, rmsNorm * 450.0 + rutPen));
-        const pos = rink.arcToXZ(mapped[i].s, ccw);
-        mapped[i].x = pos.x;
-        mapped[i].z = pos.z;
-      }
-
-      return { mapped, lapText };
-    }
-
-    // =========================================================================
-    // 3. COLORMAP & 3D SURFACE RENDERING
-    // =========================================================================
-    function scoreToColor(score) {
-      const s = Math.max(0, Math.min(100, score)) / 100;
-      const c = new THREE.Color();
-      if (s < 0.35) {
-        c.lerpColors(new THREE.Color(0x10b981), new THREE.Color(0xeab308), s / 0.35);
-      } else if (s < 0.70) {
-        c.lerpColors(new THREE.Color(0xeab308), new THREE.Color(0xf97316), (s - 0.35) / 0.35);
-      } else {
-        c.lerpColors(new THREE.Color(0xf97316), new THREE.Color(0xef4444), (s - 0.70) / 0.30);
-      }
-      return c;
-    }
-
-    function renderAnalysis(result, heightScale) {
-      while (vizGroup.children.length) vizGroup.remove(vizGroup.children[0]);
-      vizGroup.add(buildRinkBaseMarkings());
-
-      const { mapped, lapText } = result;
-      if (!mapped.length) return;
-
-      // Grid interpolation (Gaussian kernel RBF) over 60m x 30m
-      const nx = 91, nz = 46;
-      const xs = [], zs = [];
-      for (let ix = 0; ix < nx; ix++) xs.push(-30 + (60 * ix) / (nx - 1));
-      for (let iz = 0; iz < nz; iz++) zs.push(-15 + (30 * iz) / (nz - 1));
-
-      let meanScore = 0;
-      let worst = mapped[0];
-      for (const p of mapped) {
-        meanScore += p.score;
-        if (p.score > worst.score) worst = p;
-      }
-      meanScore /= mapped.length;
-
-      const sigma2 = 2 * 4.2 * 4.2;
-      const gridScores = new Float32Array(nx * nz);
-      for (let iz = 0; iz < nz; iz++) {
-        for (let ix = 0; ix < nx; ix++) {
-          const gx = xs[ix], gz = zs[iz];
-          let wSum = 0.08, vSum = 0.08 * meanScore; // gentle prior to mean far from path
-          for (let k = 0; k < mapped.length; k++) {
-            const dx = gx - mapped[k].x, dz = gz - mapped[k].z;
-            const d2 = dx * dx + dz * dz;
-            if (d2 < 180) {
-              const w = Math.exp(-d2 / sigma2);
-              wSum += w;
-              vSum += w * mapped[k].score;
-            }
+          if (trailCount < MAX_TRAIL) {
+            const c = scoreToRGB(score);
+            const y = 0.25 + (score / 100) * 5.2;
+            trailPos[trailCount * 3] = this.lastPose.x;
+            trailPos[trailCount * 3 + 1] = y;
+            trailPos[trailCount * 3 + 2] = this.lastPose.z;
+            trailCol[trailCount * 3] = c.r; trailCol[trailCount * 3 + 1] = c.g; trailCol[trailCount * 3 + 2] = c.b;
+            trailCount++;
+            trailGeo.attributes.position.needsUpdate = true;
+            trailGeo.attributes.color.needsUpdate = true;
+            trailGeo.setDrawRange(0, trailCount);
           }
-          gridScores[iz * nx + ix] = vSum / wSum;
-        }
-      }
 
-      const positions = [];
-      const colors = [];
-      const indices = [];
-      const vertMap = new Int32Array(nx * nz).fill(-1);
+          const row = {
+            t: ((performance.now() - this.logStartMs) / 1000).toFixed(2),
+            x: this.lastPose.x.toFixed(2),
+            z: this.lastPose.z.toFixed(2),
+            s: sRender.toFixed(2),
+            score: score.toFixed(1),
+            kurt: kurt.toFixed(2),
+            speed: this.estSpeed.toFixed(2)
+          };
+          this.recordedRows.push(row);
 
-      let vIdx = 0;
-      for (let iz = 0; iz < nz; iz++) {
-        for (let ix = 0; ix < nx; ix++) {
-          const gx = xs[ix], gz = zs[iz];
-          if (insideOlympicRink(gx, gz)) {
-            const sc = gridScores[iz * nx + ix];
-            const y = 0.08 + (sc / 100) * 6.5 * heightScale;
-            positions.push(gx, y, gz);
-            const col = scoreToColor(sc);
-            colors.push(col.r, col.g, col.b);
-            vertMap[iz * nx + ix] = vIdx++;
+          // Crash-proof auto-save every 20 samples
+          if (this.recordedRows.length % 20 === 0) {
+            try { localStorage.setItem('lv_last_scan', JSON.stringify(this.recordedRows)); } catch {}
           }
         }
       }
-
-      for (let iz = 0; iz < nz - 1; iz++) {
-        for (let ix = 0; ix < nx - 1; ix++) {
-          const a = vertMap[iz * nx + ix];
-          const b = vertMap[iz * nx + ix + 1];
-          const c = vertMap[(iz + 1) * nx + ix];
-          const d = vertMap[(iz + 1) * nx + ix + 1];
-          if (a >= 0 && b >= 0 && c >= 0) indices.push(a, c, b);
-          if (b >= 0 && c >= 0 && d >= 0) indices.push(b, c, d);
-        }
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-      geo.setIndex(indices);
-      geo.computeVertexNormals();
-
-      surfaceMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-        vertexColors: true, roughness: 0.35, metalness: 0.08, side: THREE.DoubleSide, transparent: true, opacity: 0.92
-      }));
-      vizGroup.add(surfaceMesh);
-
-      wireMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-        color: 0xffffff, wireframe: true, transparent: true, opacity: 0.14
-      }));
-      wireMesh.visible = showWireframe;
-      vizGroup.add(wireMesh);
-
-      // Skated Path Dots (Kurtosis spikes highlighted)
-      const pathPos = [], pathCol = [];
-      for (const p of mapped) {
-        pathPos.push(p.x, 0.25 + (p.score / 100) * 6.5 * heightScale, p.z);
-        const isSpike = p.kurt > 5.0;
-        const c = isSpike ? new THREE.Color(0xffffff) : new THREE.Color(0x38bdf8);
-        pathCol.push(c.r, c.g, c.b);
-      }
-      const pGeo = new THREE.BufferGeometry();
-      pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pathPos, 3));
-      pGeo.setAttribute('color', new THREE.Float32BufferAttribute(pathCol, 3));
-      vizGroup.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.45, vertexColors: true })));
-
-      // Update HUD stats
-      document.getElementById('stMean').textContent = `${meanScore.toFixed(1)}/100`;
-      document.getElementById('stMax').textContent = `${worst.score.toFixed(0)} (K=${worst.kurt.toFixed(1)})`;
-      document.getElementById('stLaps').textContent = lapText;
-
-      const ns = worst.z > 4 ? 'South' : (worst.z < -4 ? 'North' : 'Center');
-      const ew = worst.x > 10 ? 'East End' : (worst.x < -10 ? 'West End' : 'Neutral');
-      document.getElementById('stZone').textContent = `${ns} ${ew}`;
     }
 
+    const engine = new AutonomousIceEngine();
+
     // =========================================================================
-    // 4. CSV PARSING (SENSOR LOGGER ZIP OR SWIFT CSV) + SYNTHETIC DEMO
+    // 4. iOS PERMISSION, SENSOR STREAMING, WAKE LOCK & DEMO BOT
     // =========================================================================
-    function parseCSV(text) {
-      const lines = text.trim().split(/\r?\n/);
-      if (lines.length < 2) return null;
-      const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
-      const cols = {};
-      headers.forEach((h, i) => cols[h] = new Float64Array(lines.length - 1));
-      let count = 0;
-      for (let r = 1; r < lines.length; r++) {
-        if (!lines[r].trim()) continue;
-        const parts = lines[r].split(',');
-        if (parts.length < headers.length) continue;
-        for (let c = 0; c < headers.length; c++) {
-          cols[headers[c]][count] = parseFloat(parts[c]);
-        }
-        count++;
-      }
-      for (const h of headers) cols[h] = cols[h].subarray(0, count);
-      return cols;
+    let wakeLock = null;
+    let demoTimer = null;
+    let motionListenerActive = false;
+    let followCam = false;
+
+    if (!window.isSecureContext) {
+      document.getElementById('httpsWarn').style.display = 'block';
     }
 
-    async function handleFile(file) {
-      const status = document.getElementById('status');
+    function updateStateBadge(text, cls = '') {
+      const b = document.getElementById('stateBadge');
+      b.textContent = text;
+      b.className = 'badge ' + cls;
+    }
+
+    function clearVisuals() {
+      gridW.fill(0); gridV.fill(0);
+      for (let i = 0; i < vCount; i++) {
+        posAttr.setY(i, 0.05);
+        colAttr.setXYZ(i, 0.06, 0.12, 0.22);
+      }
+      posAttr.needsUpdate = true; colAttr.needsUpdate = true;
+      surfGeo.computeVertexNormals();
+      trailCount = 0;
+      trailGeo.setDrawRange(0, 0);
+    }
+
+    function onDeviceMotion(e) {
+      if (engine.mode !== 'LIVE') return;
+      const tot = e.accelerationIncludingGravity;
+      if (!tot || tot.x === null) return;
+      const lin = e.acceleration;
+      const rot = e.rotationRate;
+
+      // W3C spec: beta=wx, gamma=wy, alpha=wz (in deg/s)
+      const D2R = Math.PI / 180;
+      const wx = rot && rot.beta  !== null ? rot.beta  * D2R : 0;
+      const wy = rot && rot.gamma !== null ? rot.gamma * D2R : 0;
+      const wz = rot && rot.alpha !== null ? rot.alpha * D2R : 0;
+
+      engine.ingestSample(
+        tot.x, tot.y, tot.z,
+        lin && lin.x !== null ? lin.x : null,
+        lin && lin.y !== null ? lin.y : null,
+        lin && lin.z !== null ? lin.z : null,
+        wx, wy, wz,
+        performance.now()
+      );
+    }
+
+    async function startLiveSensors() {
+      stopAll();
+      clearVisuals();
+      engine.reset();
+
+      // Request iOS permissions SYNCHRONOUSLY inside click handler
       try {
-        status.textContent = `Processing ${file.name}...`;
-        if (file.name.toLowerCase().endsWith('.zip')) {
-          const zip = await window.JSZip.loadAsync(file);
-          const findEntry = (target) => Object.values(zip.files).find(f => f.name.split('/').pop().toLowerCase() === target);
-          const accFile = findEntry('accelerometer.csv') || findEntry('totalacceleration.csv');
-          const gravFile = findEntry('gravity.csv');
-          const gyroFile = findEntry('gyroscope.csv');
-
-          if (!accFile || !gravFile || !gyroFile) {
-            throw new Error('ZIP must contain Accelerometer.csv, Gravity.csv, and Gyroscope.csv.');
-          }
-          const acc = parseCSV(await accFile.async('string'));
-          const grav = parseCSV(await gravFile.async('string'));
-          const gyro = parseCSV(await gyroFile.async('string'));
-
-          const tRaw = acc.seconds_elapsed;
-          const t0 = tRaw[0];
-          const t = new Float64Array(tRaw.length);
-          for (let i = 0; i < t.length; i++) t[i] = tRaw[i] - t0;
-
-          const tGrav = new Float64Array(grav.seconds_elapsed.length);
-          for (let i = 0; i < tGrav.length; i++) tGrav[i] = grav.seconds_elapsed[i] - grav.seconds_elapsed[0];
-          const tGyro = new Float64Array(gyro.seconds_elapsed.length);
-          for (let i = 0; i < tGyro.length; i++) tGyro[i] = gyro.seconds_elapsed[i] - gyro.seconds_elapsed[0];
-
-          const gx = interp1D(t, tGrav, grav.x), gy = interp1D(t, tGrav, grav.y), gz = interp1D(t, tGrav, grav.z);
-          const wx = interp1D(t, tGyro, gyro.x), wy = interp1D(t, tGyro, gyro.y), wz = interp1D(t, tGyro, gyro.z);
-
-          const isTotal = accFile.name.toLowerCase().includes('totalacceleration');
-          const aVert = new Float64Array(t.length);
-          const yaw = new Float64Array(t.length);
-
-          for (let i = 0; i < t.length; i++) {
-            const gNorm = Math.max(Math.hypot(gx[i], gy[i], gz[i]), 1e-6);
-            const ux = gx[i] / gNorm, uy = gy[i] / gNorm, uz = gz[i] / gNorm;
-            const ax = (acc.x[i] - (isTotal ? gx[i] : 0)) / 9.80665;
-            const ay = (acc.y[i] - (isTotal ? gy[i] : 0)) / 9.80665;
-            const az = (acc.z[i] - (isTotal ? gz[i] : 0)) / 9.80665;
-            aVert[i] = ax * ux + ay * uy + az * uz;
-            yaw[i] = -(wx[i] * ux + wy[i] * uy + wz[i] * uz);
-          }
-          lastRawData = { t, aVert, yaw };
-        } else {
-          const csv = parseCSV(await file.text());
-          const t = csv.t_sec || csv.seconds_elapsed;
-          let aVert = csv.a_vert_g;
-          let yaw = csv.yaw_rad_s;
-          if (!aVert && csv.ax_user) {
-            aVert = new Float64Array(t.length);
-            for (let i = 0; i < t.length; i++) {
-              const gNorm = Math.max(Math.hypot(csv.gx[i], csv.gy[i], csv.gz[i]), 1e-6);
-              aVert[i] = (csv.ax_user[i]*csv.gx[i] + csv.ay_user[i]*csv.gy[i] + csv.az_user[i]*csv.gz[i]) / gNorm;
-            }
-          }
-          lastRawData = { t, aVert, yaw };
+        const reqM = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'
+          ? DeviceMotionEvent.requestPermission()
+          : Promise.resolve('granted');
+        const reqO = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'
+          ? DeviceOrientationEvent.requestPermission()
+          : Promise.resolve('granted');
+        const [resM] = await Promise.all([reqM, reqO]);
+        if (resM !== 'granted') {
+          updateStateBadge('DENIED', 'err');
+          document.getElementById('statusText').textContent = 'Motion permission denied. Reset Safari website permissions & retry.';
+          return;
         }
-
-        runPipeline();
-        status.textContent = `Loaded ${file.name} (${lastRawData.t.length.toLocaleString()} samples @ ~100 Hz). Drag to orbit 3D map!`;
       } catch (err) {
-        status.textContent = `Error: ${err.message}`;
+        updateStateBadge('BLOCKED', 'err');
+        document.getElementById('statusText').textContent = `Sensor permission blocked (${err.message}). Must use https:// on iPhone!`;
+        return;
       }
+
+      if (!('ondevicemotion' in window)) {
+        updateStateBadge('NO GYRO', 'err');
+        document.getElementById('statusText').textContent = 'DeviceMotion not found on this device. Try the Autonomous Demo Bot!';
+        return;
+      }
+
+      // Screen Wake Lock so iPhone stays awake in pocket
+      try {
+        if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+      } catch {}
+
+      engine.mode = 'LIVE';
+      engine.state = 'CALIBRATING';
+      updateStateBadge('CALIBRATING 2s', 'cal');
+      document.getElementById('statusText').textContent = 'Hold phone steady in pocket for 2 seconds (auto-calibrating)...';
+
+      if (!motionListenerActive) {
+        window.addEventListener('devicemotion', onDeviceMotion, true);
+        motionListenerActive = true;
+      }
+
+      // Watchdog: detect desktop browsers that fire zero devicemotion events
+      setTimeout(() => {
+        if (engine.mode === 'LIVE' && engine.lastPerfMs === null) {
+          updateStateBadge('NO EVENTS', 'err');
+          document.getElementById('statusText').textContent = 'No IMU events arriving (desktop PC?). Click "Autonomous Demo Bot" to test.';
+        }
+      }, 1500);
     }
 
-    function generateDemoData() {
-      const fs = 100, laps = 2.5, speed = 5.2;
-      const rink = new OlympicRink(1.5);
-      const N = Math.floor((laps * rink.lapLength / speed) * fs);
-      const t = new Float64Array(N), aVert = new Float64Array(N), yaw = new Float64Array(N);
+    function startAutonomousDemo() {
+      stopAll();
+      clearVisuals();
+      engine.reset();
+      engine.mode = 'DEMO';
+      engine.state = 'CALIBRATING';
+      updateStateBadge('CALIBRATING 2s', 'cal');
+      document.getElementById('statusText').textContent = 'Demo Bot auto-calibrating for 2s, then skating Lee Valley autonomously...';
 
-      const xs = new Float64Array(N), zs = new Float64Array(N);
-      for (let i = 0; i < N; i++) {
-        t[i] = i / fs;
-        const p = rink.arcToXZ(speed * t[i], false);
-        xs[i] = p.x; zs[i] = p.z;
-      }
+      const simRink = new OlympicRink(1.5);
+      let simT = 0, simS = 0;
+      let prevPose = simRink.arcToPose(0, false);
 
-      let prevHeading = Math.atan2(zs[1] - zs[0], xs[1] - xs[0]);
-      for (let i = 0; i < N; i++) {
-        const iNext = Math.min(N - 1, i + 1), iPrev = Math.max(0, i - 1);
-        const h = Math.atan2(zs[iNext] - zs[iPrev], xs[iNext] - xs[iPrev]);
-        let dh = h - prevHeading;
-        while (dh > Math.PI) dh -= 2 * Math.PI;
-        while (dh < -Math.PI) dh += 2 * Math.PI;
-        yaw[i] = dh * fs + 0.015;
-        prevHeading = h;
+      demoTimer = setInterval(() => {
+        const dt = 1 / 60;
+        simT += dt;
+        const nowMs = performance.now();
 
-        const stride = 0.25 * Math.sin(2 * Math.PI * 2.2 * t[i]);
-        const noise = (Math.random() - 0.5) * 0.04;
-        const eastWear = 0.13 * Math.exp(-((xs[i] - 24) ** 2 + zs[i] ** 2) / 30);
-        const southWear = 0.06 * Math.exp(-((zs[i] + 13.5) ** 2) / 4);
-        const carrier = Math.sin(2 * Math.PI * 24 * t[i]) + 0.5 * Math.sin(2 * Math.PI * 35 * t[i]);
-        const rut = (Math.hypot(xs[i] + 15, zs[i] - 13.5) < 0.35 || Math.hypot(xs[i] - 20, zs[i] + 10) < 0.35) ? 0.55 : 0;
-        aVert[i] = stride + noise + (eastWear + southWear) * carrier + rut;
-      }
-      lastRawData = { t, aVert, yaw };
-      document.getElementById('status').textContent = 'Demo active: 2.5 laps on Lee Valley 60x30m pad. Drag to rotate!';
-      runPipeline();
+        // Pause for 2.2s calibration + simulate a brief stop at t=14..16s (tests ZUPT!)
+        const isStopped = simT < 2.2 || (simT > 14.0 && simT < 16.0);
+        const speed = isStopped ? 0 : 5.1 + 0.4 * Math.sin(simT * 0.4);
+        simS += speed * dt;
+
+        const pose = simRink.arcToPose(simS, false);
+        let dYaw = pose.yawRad - prevPose.yawRad;
+        while (dYaw > Math.PI) dYaw -= 2 * Math.PI;
+        while (dYaw < -Math.PI) dYaw += 2 * Math.PI;
+        prevPose = pose;
+
+        const yawRate = (isStopped ? 0 : dYaw / dt) + 0.018; // Inject 0.018 rad/s bias!
+
+        // Simulate pocket tilted at 35 deg around X
+        const tilt = 0.61;
+        const gx = 0, gy = 9.80665 * Math.sin(tilt), gz = -9.80665 * Math.cos(tilt);
+        const uy = Math.sin(tilt), uz = -Math.cos(tilt);
+
+        const stride = isStopped ? 0 : 0.24 * Math.sin(2 * Math.PI * 2.3 * simT);
+        const eastWear = 0.12 * Math.exp(-((pose.x - 24) ** 2 + pose.z ** 2) / 35);
+        const southWear = 0.07 * Math.exp(-((pose.z + 13.5) ** 2) / 5);
+        const rut = (!isStopped && (Math.hypot(pose.x + 15, pose.z - 13.5) < 0.8 || Math.hypot(pose.x - 20, pose.z + 10) < 0.8)) ? 0.45 : 0;
+        const chatter = (isStopped ? 0.004 : (0.025 + eastWear + southWear)) * Math.sin(2 * Math.PI * 19.0 * simT) + rut;
+        const aVertMs2 = (stride + chatter) * 9.80665;
+
+        engine.ingestSample(
+          gx, gy + aVertMs2 * uy, gz + aVertMs2 * uz,
+          0, aVertMs2 * uy, aVertMs2 * uz,
+          0, -yawRate * uy, -yawRate * uz,
+          nowMs
+        );
+      }, 1000 / 60);
     }
 
-    function runPipeline() {
-      if (!lastRawData) return;
-      const inset = parseFloat(document.getElementById('insetSlider').value);
-      const heightScale = parseFloat(document.getElementById('heightSlider').value);
-      const result = analyzeRawSeries(lastRawData, inset);
-      renderAnalysis(result, heightScale);
+    function stopAll() {
+      if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+      engine.mode = 'NONE';
+      engine.state = 'IDLE';
+      if (wakeLock) { try { wakeLock.release(); } catch {} wakeLock = null; }
+      updateStateBadge('IDLE', '');
     }
 
     // =========================================================================
-    // 5. UI EVENTS & ANIMATION LOOP
+    // 5. 2D MINI RADAR, OSCILLOSCOPE & RENDER LOOP
     // =========================================================================
-    const dz = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
-    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
-    dz.addEventListener('drop', e => {
-      e.preventDefault(); dz.classList.remove('drag');
-      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
-    });
-    fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+    const scopeCtx = document.getElementById('scopeCanvas').getContext('2d');
+    const miniCtx = document.getElementById('miniCanvas').getContext('2d');
 
-    document.getElementById('demoBtn').addEventListener('click', generateDemoData);
-    document.getElementById('wireBtn').addEventListener('click', () => {
-      showWireframe = !showWireframe;
-      if (wireMesh) wireMesh.visible = showWireframe;
+    function drawMiniAndScope(timeMs) {
+      // 1. Oscilloscope
+      scopeCtx.clearRect(0, 0, 300, 48);
+      scopeCtx.strokeStyle = '#38bdf8';
+      scopeCtx.lineWidth = 1.5;
+      scopeCtx.beginPath();
+      const buf = engine.scopeBuf;
+      for (let i = 0; i < buf.length; i++) {
+        const x = (i / (buf.length - 1)) * 300;
+        const y = 24 - Math.max(-22, Math.min(22, buf[i] * 75));
+        if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
+      }
+      scopeCtx.stroke();
+
+      // 2. 2D Mini Radar Map
+      miniCtx.clearRect(0, 0, 200, 100);
+      const sx = 200 / 64, sz = 100 / 34;
+      const toPX = (x) => 100 + x * sx;
+      const toPY = (z) => 50 + z * sz;
+
+      // Rink outline
+      miniCtx.strokeStyle = 'rgba(226,232,240,0.45)';
+      miniCtx.lineWidth = 1.2;
+      miniCtx.beginPath();
+      miniCtx.roundRect(toPX(-30), toPY(-15), 60 * sx, 30 * sz, 8.5 * sx);
+      miniCtx.stroke();
+
+      // Center & Blue Lines
+      miniCtx.strokeStyle = 'rgba(239,68,68,0.45)';
+      miniCtx.beginPath(); miniCtx.moveTo(toPX(0), toPY(-15)); miniCtx.lineTo(toPX(0), toPY(15)); miniCtx.stroke();
+      miniCtx.strokeStyle = 'rgba(59,130,246,0.45)';
+      miniCtx.beginPath();
+      miniCtx.moveTo(toPX(-8.8), toPY(-15)); miniCtx.lineTo(toPX(-8.8), toPY(15));
+      miniCtx.moveTo(toPX(8.8), toPY(-15)); miniCtx.lineTo(toPX(8.8), toPY(15));
+      miniCtx.stroke();
+
+      // Live Path Dots
+      for (let i = 0; i < trailCount; i += 2) {
+        const rx = trailPos[i * 3], rz = trailPos[i * 3 + 2];
+        const r = Math.round(trailCol[i * 3] * 255);
+        const g = Math.round(trailCol[i * 3 + 1] * 255);
+        const b = Math.round(trailCol[i * 3 + 2] * 255);
+        miniCtx.fillStyle = `rgb(${r},${g},${b})`;
+        miniCtx.fillRect(toPX(rx) - 1, toPY(rz) - 1, 2.5, 2.5);
+      }
+
+      // Live Skater Dot
+      miniCtx.fillStyle = '#ffffff';
+      miniCtx.beginPath();
+      miniCtx.arc(toPX(engine.lastPose.x), toPY(engine.lastPose.z), 4, 0, Math.PI * 2);
+      miniCtx.fill();
+
+      // HUD Text
+      const laps = engine.sEst / engine.rink.lapLength;
+      const headDeg = ((engine.cumYawRad * 180 / Math.PI) % 360 + 360) % 360;
+      document.getElementById('valRough').textContent = engine.liveScore.toFixed(1);
+      document.getElementById('valSpeed').textContent = `${engine.estSpeed.toFixed(1)} m/s`;
+      document.getElementById('valHead').textContent = `${headDeg.toFixed(0)}°`;
+      document.getElementById('valLaps').textContent = laps.toFixed(2);
+      document.getElementById('valMotion').textContent = engine.motionState;
+      document.getElementById('valFs').textContent = `${engine.fs.toFixed(0)} Hz`;
+      document.getElementById('valKurt').textContent = `K: ${engine.liveKurt.toFixed(1)}`;
+      document.getElementById('blackoutStat').textContent = `${laps.toFixed(2)} laps • Roughness ${engine.liveScore.toFixed(1)}`;
+
+      // Pulse beacon ring
+      const pulse = 1 + 0.3 * Math.sin(timeMs * 0.008);
+      pulseRing.scale.set(pulse, pulse, 1);
+    }
+
+    // UI Bindings
+    document.getElementById('btnStartLive').addEventListener('click', startLiveSensors);
+    document.getElementById('btnDemo').addEventListener('click', startAutonomousDemo);
+    document.getElementById('btnReset').addEventListener('click', () => { stopAll(); clearVisuals(); engine.reset(); });
+    document.getElementById('btnCamMode').addEventListener('click', e => {
+      followCam = !followCam;
+      e.target.textContent = `Follow Cam: ${followCam ? 'ON' : 'OFF'}`;
     });
-    document.getElementById('insetSlider').addEventListener('input', e => {
-      document.getElementById('insetVal').textContent = `${parseFloat(e.target.value).toFixed(2)} m`;
-      runPipeline();
+    document.getElementById('btnBlackout').addEventListener('click', () => {
+      document.getElementById('blackout').classList.add('active');
     });
-    document.getElementById('heightSlider').addEventListener('input', e => {
-      document.getElementById('heightVal').textContent = `${parseFloat(e.target.value).toFixed(1)}×`;
-      runPipeline();
+    document.getElementById('blackout').addEventListener('dblclick', () => {
+      document.getElementById('blackout').classList.remove('active');
+    });
+    // Also support fast double-tap on touchscreens
+    let lastTap = 0;
+    document.getElementById('blackout').addEventListener('touchend', () => {
+      const now = Date.now();
+      if (now - lastTap < 350) document.getElementById('blackout').classList.remove('active');
+      lastTap = now;
+    });
+
+    document.getElementById('rngInset').addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('lblInset').textContent = `${v.toFixed(2)}m`;
+      engine.rink = new OlympicRink(v);
+    });
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const rows = engine.recordedRows.length ? engine.recordedRows : JSON.parse(localStorage.getItem('lv_last_scan') || '[]');
+      if (!rows.length) { alert('No recorded ice scan data yet!'); return; }
+      const header = 't_sec,x_m,z_m,arc_s_m,roughness_0_100,kurtosis,speed_mps\n';
+      const body = rows.map(r => `${r.t},${r.x},${r.z},${r.s},${r.score},${r.kurt},${r.speed}`).join('\n');
+      const blob = new Blob([header + body], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `LeeValley_LiveScan_${Date.now()}.csv`;
+      a.click(); URL.revokeObjectURL(url);
     });
 
     window.addEventListener('resize', () => {
@@ -754,14 +1003,23 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Boot straight into the 3D Demo so it never opens blank
-    generateDemoData();
-
-    (function animate() {
+    (function animate(tMs) {
       requestAnimationFrame(animate);
+      if (followCam && engine.state === 'ACTIVE') {
+        const p = engine.lastPose;
+        const target = new THREE.Vector3(p.x, 1.0, p.z);
+        controls.target.lerp(target, 0.08);
+        const desiredCam = new THREE.Vector3(
+          p.x - Math.cos(p.yawRad) * 18,
+          14,
+          p.z - Math.sin(p.yawRad) * 18
+        );
+        camera.position.lerp(desiredCam, 0.05);
+      }
       controls.update();
+      drawMiniAndScope(tMs);
       renderer.render(scene, camera);
-    })();
+    })(0);
   </script>
 </body>
 </html>
