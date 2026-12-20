@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Lee Valley Live Autonomous Gyro & Ice Tracker</title>
+  <title>Lee Valley Free-Roam 3D Ice & Position Tracker</title>
   <style>
     :root {
       --bg: #070b14;
-      --panel: rgba(13, 20, 34, 0.88);
+      --panel: rgba(13, 20, 34, 0.90);
       --border: rgba(148, 163, 184, 0.22);
       --accent: #38bdf8;
       --good: #10b981;
@@ -23,16 +23,16 @@
     #canvas-wrap { position: fixed; inset: 0; }
 
     #hud {
-      position: fixed; top: 12px; left: 12px; width: 330px; max-height: calc(100vh - 24px);
+      position: fixed; top: 10px; left: 10px; width: 336px; max-height: calc(100vh - 20px);
       overflow-y: auto; background: var(--panel); backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border);
-      border-radius: 16px; padding: 14px; z-index: 20; box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+      border-radius: 16px; padding: 13px; z-index: 20; box-shadow: 0 20px 50px rgba(0,0,0,0.55);
     }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .header h1 { font-size: 15px; margin: 0; font-weight: 700; }
+    .header h1 { font-size: 14.5px; margin: 0; font-weight: 700; }
     .badge {
       font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
-      background: rgba(56,189,248,0.16); color: var(--accent); letter-spacing: 0.5px; text-transform: uppercase;
+      background: rgba(56,189,248,0.16); color: var(--accent); text-transform: uppercase;
     }
     .badge.cal { background: rgba(245,158,11,0.2); color: var(--warn); }
     .badge.live { background: rgba(16,185,129,0.2); color: var(--good); }
@@ -41,41 +41,46 @@
     #httpsWarn {
       display: none; font-size: 11px; line-height: 1.35; color: #fecaca;
       background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4);
-      border-radius: 10px; padding: 8px 10px; margin-bottom: 10px;
+      border-radius: 10px; padding: 8px 10px; margin-bottom: 8px;
     }
 
-    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 9px; }
     button {
-      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
-      background: rgba(255,255,255,0.07); color: var(--text); font-size: 12px;
+      padding: 9px 8px; border-radius: 9px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07); color: var(--text); font-size: 11.5px;
       font-weight: 600; cursor: pointer; transition: 0.15s;
     }
     button:active { transform: scale(0.97); }
     button.primary { background: var(--accent); color: #082f49; border-color: transparent; grid-column: span 2; font-size: 13px; }
     button.danger { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.45); color: #fecaca; }
 
-    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-    .m-card { background: rgba(255,255,255,0.04); border-radius: 9px; padding: 7px; text-align: center; }
-    .m-card .k { font-size: 9.5px; color: var(--muted); text-transform: uppercase; }
-    .m-card .v { font-size: 14px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 9px; }
+    .m-card { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 6px; text-align: center; }
+    .m-card .k { font-size: 9px; color: var(--muted); text-transform: uppercase; }
+    .m-card .v { font-size: 13px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-    .scope-wrap { background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 10px; padding: 6px; margin-bottom: 10px; }
-    .scope-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
-    canvas.scope { width: 100%; height: 48px; display: block; }
+    .row-ctrl { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 6px; gap: 8px; }
+    .row-ctrl input { flex: 1; accent-color: var(--accent); }
+    select {
+      padding: 5px 7px; border-radius: 7px; background: #162033;
+      color: var(--text); border: 1px solid var(--border); font-size: 11px;
+    }
+
+    .scope-wrap { background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 9px; padding: 6px; margin-bottom: 8px; }
+    .scope-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+    canvas.scope { width: 100%; height: 42px; display: block; }
 
     #miniMapWrap {
-      position: fixed; right: 12px; bottom: 12px; width: 210px; background: var(--panel);
+      position: fixed; right: 10px; bottom: 10px; width: 250px; background: var(--panel);
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border); border-radius: 14px; padding: 8px; z-index: 20;
+      border: 1px solid var(--border); border-radius: 14px; padding: 9px; z-index: 20;
     }
     #miniMapWrap .title { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 4px; }
-    #miniCanvas { width: 100%; height: 98px; display: block; border-radius: 6px; background: #091120; }
+    #miniCanvas { width: 100%; height: 120px; display: block; border-radius: 7px; background: #091120; cursor: crosshair; touch-action: none; }
+    #miniHint { font-size: 9.5px; color: var(--accent); margin-top: 4px; text-align: center; }
 
     #statusText { font-size: 11px; color: var(--muted); line-height: 1.35; }
-    .row-ctrl { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
-    .row-ctrl input { width: 130px; accent-color: var(--accent); }
 
-    /* OLED Pocket Blackout Shield */
     #blackout {
       position: fixed; inset: 0; background: #000000; z-index: 100; display: none;
       flex-direction: column; align-items: center; justify-content: center; text-align: center;
@@ -85,10 +90,10 @@
     #blackout .p1 { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.28); letter-spacing: 1px; }
     #blackout .p2 { font-size: 11px; color: rgba(255,255,255,0.18); margin-top: 8px; }
 
-    @media (max-width: 640px) {
-      #hud { width: calc(100vw - 20px); left: 10px; top: 10px; max-height: 52vh; }
-      #miniMapWrap { width: 165px; right: 10px; bottom: 10px; }
-      #miniCanvas { height: 78px; }
+    @media (max-width: 680px) {
+      #hud { width: calc(100vw - 20px); max-height: 48vh; }
+      #miniMapWrap { width: calc(100vw - 20px); left: 10px; right: 10px; bottom: 10px; }
+      #miniCanvas { height: 105px; }
     }
   </style>
 
@@ -106,53 +111,65 @@
 
   <div id="hud">
     <div class="header">
-      <h1>Live Autonomous Ice Tracker</h1>
+      <h1>Free-Roam Ice &amp; Pos Tracker</h1>
       <span class="badge" id="stateBadge">IDLE</span>
     </div>
 
     <div id="httpsWarn">
-      <strong>HTTPS Required for iPhone Sensors:</strong> This page is not on HTTPS, so iOS blocks live Gyro access. Host on Netlify Drop / GitHub Pages for live skating, or click <strong>Autonomous Demo Bot</strong> below to test.
+      <strong>HTTPS Required on iPhone:</strong> Host on Netlify Drop / GitHub Pages to unlock live iPhone Gyro &amp; GPS, or click <strong>Free-Roam Demo Bot</strong> to test right now.
     </div>
 
     <div class="btn-grid">
-      <button class="primary" id="btnStartLive">Start Live Gyro Tracker (Ask Permission)</button>
-      <button id="btnDemo">Autonomous Demo Bot</button>
+      <button class="primary" id="btnStartLive">Start Live Free-Roam Tracker</button>
+      <button id="btnDemo">Free-Roam Demo Bot</button>
       <button id="btnBlackout">Pocket Blackout</button>
-      <button id="btnCamMode">Follow Cam: OFF</button>
+      <button id="btnGpsToggle">GPS EKF: ON</button>
+      <button id="btnCamMode">Follow Cam: ON</button>
       <button id="btnExport">Export CSV</button>
-      <button class="danger" id="btnReset" style="grid-column: span 2;">Stop &amp; Reset Rink</button>
+      <button class="danger" id="btnReset">Stop &amp; Reset</button>
+    </div>
+
+    <div class="row-ctrl">
+      <span>Start Facing:</span>
+      <select id="selHeading">
+        <option value="0">East (+X toward Right Goal)</option>
+        <option value="180">West (-X toward Left Goal)</option>
+        <option value="-90">North (-Z toward Far Boards)</option>
+        <option value="90">South (+Z toward Near Boards)</option>
+      </select>
+    </div>
+
+    <div class="row-ctrl">
+      <span>Stride Gain (<span id="lblGain">1.00×</span>)</span>
+      <input type="range" id="rngGain" min="0.6" max="1.6" step="0.05" value="1.0" />
     </div>
 
     <div class="metrics">
+      <div class="m-card"><div class="k">Pos (X, Z)</div><div class="v" id="valPos">0.0, 0.0</div></div>
       <div class="m-card"><div class="k">Roughness</div><div class="v" id="valRough">0.0</div></div>
-      <div class="m-card"><div class="k">Est Speed</div><div class="v" id="valSpeed">0.0 m/s</div></div>
+      <div class="m-card"><div class="k">Speed</div><div class="v" id="valSpeed">0.0 m/s</div></div>
       <div class="m-card"><div class="k">Heading</div><div class="v" id="valHead">0°</div></div>
-      <div class="m-card"><div class="k">Laps Lock</div><div class="v" id="valLaps">0.00</div></div>
-      <div class="m-card"><div class="k">Motion State</div><div class="v" id="valMotion">STOP</div></div>
-      <div class="m-card"><div class="k">Rate / Bias</div><div class="v" id="valFs">-- Hz</div></div>
+      <div class="m-card"><div class="k">GPS Lock</div><div class="v" id="valGps">OFF</div></div>
+      <div class="m-card"><div class="k">State / Rate</div><div class="v" id="valState">STOP</div></div>
     </div>
 
     <div class="scope-wrap">
       <div class="scope-label"><span>Ice Chatter (10–26 Hz)</span><span id="valKurt">K: 3.0</span></div>
-      <canvas class="scope" id="scopeCanvas" width="300" height="48"></canvas>
+      <canvas class="scope" id="scopeCanvas" width="300" height="42"></canvas>
     </div>
 
-    <div class="row-ctrl">
-      <span>Board Inset (<span id="lblInset">1.5m</span>)</span>
-      <input type="range" id="rngInset" min="0.5" max="4.5" step="0.25" value="1.5" />
-    </div>
-
-    <div id="statusText">Tap "Start Live Gyro Tracker" on the straightaway, slip iPhone into a snug pocket, and skate!</div>
+    <div id="statusText">1) Tap the 2D Rink Map (bottom) where you are standing. 2) Face that direction &amp; tap Start!</div>
   </div>
 
   <div id="miniMapWrap">
-    <div class="title"><span>2D LIVE RADAR</span><span id="lblDir">AUTO CW/CCW</span></div>
-    <canvas id="miniCanvas" width="200" height="100"></canvas>
+    <div class="title"><span>2D RINK PAD (60m × 30m)</span><span id="lblDist">0.0 m skated</span></div>
+    <canvas id="miniCanvas" width="240" height="120"></canvas>
+    <div id="miniHint">Tap anywhere on rink to set / snap live position</div>
   </div>
 
   <div id="blackout">
-    <div class="p1">LIVE SCANNING IN POCKET</div>
-    <div class="p2" id="blackoutStat">0.0 laps • Roughness 0.0</div>
+    <div class="p1">FREE-ROAM TRACKING IN POCKET</div>
+    <div class="p2" id="blackoutStat">Pos: (0.0, 0.0) • Roughness: 0.0</div>
     <div class="p2">Double-tap anywhere to wake screen</div>
   </div>
 
@@ -161,65 +178,58 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     // =========================================================================
-    // 1. LEE VALLEY 60m x 30m (R = 8.5m) PARAMETRIC RINK ENGINE
+    // 1. OLYMPIC 60m x 30m (R = 8.5m) PHYSICAL WALL BOUNDARY & PROJECTION
     // =========================================================================
-    class OlympicRink {
-      constructor(inset = 1.5) {
-        this.inset = inset;
-        this.L = 60.0 - 2.0 * inset;
-        this.W = 30.0 - 2.0 * inset;
-        this.R = Math.max(1.0, 8.5 - inset);
-        this.sx = this.L - 2.0 * this.R;
-        this.sy = this.W - 2.0 * this.R;
-        this.sc = 0.5 * Math.PI * this.R;
-        this.lapLength = 2.0 * this.sx + 2.0 * this.sy + 4.0 * this.sc;
-        this.cornerS = [
-          0.5 * this.sx + 0.5 * this.sc,
-          0.5 * this.sx + 1.5 * this.sc + this.sy,
-          1.5 * this.sx + 2.5 * this.sc + this.sy,
-          1.5 * this.sx + 3.5 * this.sc + 2.0 * this.sy,
-        ];
-      }
+    const RINK_L = 60.0, RINK_W = 30.0, RINK_R = 8.5;
 
-      arcToPose(sVal, ccw = false) {
-        const s = ((sVal % this.lapLength) + this.lapLength) % this.lapLength;
-        const hx = 0.5 * this.sx, hz = 0.5 * this.sy, r = this.R;
-        const b1 = hx, b2 = b1 + this.sc, b3 = b2 + this.sy, b4 = b3 + this.sc;
-        const b5 = b4 + this.sx, b6 = b5 + this.sc, b7 = b6 + this.sy, b8 = b7 + this.sc;
-        let x = 0, z = 0, tx = 1, tz = 0;
-
-        if (s < b1) { x = s; z = hz + r; tx = 1; tz = 0; }
-        else if (s < b2) { const a = (s - b1) / r; x = hx + r * Math.sin(a); z = hz + r * Math.cos(a); tx = Math.cos(a); tz = -Math.sin(a); }
-        else if (s < b3) { x = hx + r; z = hz - (s - b2); tx = 0; tz = -1; }
-        else if (s < b4) { const a = (s - b3) / r; x = hx + r * Math.cos(a); z = -hz - r * Math.sin(a); tx = -Math.sin(a); tz = -Math.cos(a); }
-        else if (s < b5) { x = hx - (s - b4); z = -hz - r; tx = -1; tz = 0; }
-        else if (s < b6) { const a = (s - b5) / r; x = -hx - r * Math.sin(a); z = -hz - r * Math.cos(a); tx = -Math.cos(a); tz = Math.sin(a); }
-        else if (s < b7) { x = -hx - r; z = -hz + (s - b6); tx = 0; tz = 1; }
-        else if (s < b8) { const a = (s - b7) / r; x = -hx - r * Math.cos(a); z = hz + r * Math.sin(a); tx = Math.sin(a); tz = Math.cos(a); }
-        else { x = -hx + (s - b8); z = hz + r; tx = 1; tz = 0; }
-
-        if (ccw) { z = -z; tz = -tz; }
-        return { x, z, yawRad: Math.atan2(tz, tx) };
-      }
-    }
-
-    function insideRink(x, z, L = 60, W = 30, R = 8.5) {
+    function insideRink(x, z, margin = 0) {
+      const L = RINK_L - 2 * margin, W = RINK_W - 2 * margin, R = Math.max(0.5, RINK_R - margin);
       const hx = L / 2 - R, hz = W / 2 - R;
       const dx = Math.max(0, Math.abs(x) - hx);
       const dz = Math.max(0, Math.abs(z) - hz);
       return (dx * dx + dz * dz) <= (R * R + 1e-6);
     }
 
+    // Smooth elastic projection inside dasher boards (never lets drift leave ice)
+    function clampInsideBoards(x, z, margin = 0.65) {
+      const L = RINK_L - 2 * margin, W = RINK_W - 2 * margin, R = Math.max(0.5, RINK_R - margin);
+      const hx = L / 2 - R, hz = W / 2 - R;
+      const ax = Math.abs(x), az = Math.abs(z);
+
+      if (ax > hx && az > hz) {
+        const dx = ax - hx, dz = az - hz;
+        const dist = Math.hypot(dx, dz);
+        if (dist > R) {
+          const sx = x >= 0 ? 1 : -1, sz = z >= 0 ? 1 : -1;
+          return {
+            x: sx * (hx + (dx / dist) * R),
+            z: sz * (hz + (dz / dist) * R),
+            hitWall: true
+          };
+        }
+      } else {
+        const maxX = L / 2, maxZ = W / 2;
+        if (ax > maxX || az > maxZ) {
+          return {
+            x: Math.max(-maxX, Math.min(maxX, x)),
+            z: Math.max(-maxZ, Math.min(maxZ, z)),
+            hitWall: true
+          };
+        }
+      }
+      return { x, z, hitWall: false };
+    }
+
     // =========================================================================
-    // 2. THREE.JS 3D LIVE SCENE + INCREMENTAL HEATMAP MESH
+    // 2. THREE.JS 3D RINK SCENE + INCREMENTAL FREE-ROAM HEATMAP
     // =========================================================================
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070b14);
-    scene.fog = new THREE.FogExp2(0x070b14, 0.005);
+    scene.fog = new THREE.FogExp2(0x070b14, 0.0045);
 
     const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 400);
-    camera.position.set(0, 40, 52);
+    camera.position.set(0, 38, 48);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -232,23 +242,22 @@
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
     controls.target.set(0, 0.5, 0);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
     const sun = new THREE.DirectionalLight(0xffffff, 1.1);
     sun.position.set(22, 42, 24);
     scene.add(sun);
 
-    // Rink Lines & Boards
-    (function addRinkMarkings() {
+    (function buildRinkMarkings() {
       const pts = [];
-      const L = 60, W = 30, R = 8.5, hx = L/2 - R, hz = W/2 - R;
+      const hx = RINK_L / 2 - RINK_R, hz = RINK_W / 2 - RINK_R;
       const arc = (cx, cz, a0, a1) => {
         for (let i = 0; i <= 18; i++) {
           const a = a0 + (a1 - a0) * (i / 18);
-          pts.push(new THREE.Vector3(cx + R * Math.cos(a), 0.04, cz + R * Math.sin(a)));
+          pts.push(new THREE.Vector3(cx + RINK_R * Math.cos(a), 0.04, cz + RINK_R * Math.sin(a)));
         }
       };
-      arc(hx, -hz, -Math.PI/2, 0); arc(hx, hz, 0, Math.PI/2);
-      arc(-hx, hz, Math.PI/2, Math.PI); arc(-hx, -hz, Math.PI, 1.5*Math.PI);
+      arc(hx, -hz, -Math.PI / 2, 0); arc(hx, hz, 0, Math.PI / 2);
+      arc(-hx, hz, Math.PI / 2, Math.PI); arc(-hx, -hz, Math.PI, 1.5 * Math.PI);
       pts.push(pts[0].clone());
 
       scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xe2e8f0 })));
@@ -267,16 +276,20 @@
       line(-26, -12, -26, 12, 0xef4444);
       line(26, -12, 26, 12, 0xef4444);
 
-      const cPts = [];
-      for (let i = 0; i <= 48; i++) {
-        const a = (i / 48) * Math.PI * 2;
-        cPts.push(new THREE.Vector3(4.5 * Math.cos(a), 0.03, 4.5 * Math.sin(a)));
-      }
-      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cPts), new THREE.LineBasicMaterial({ color: 0x3b82f6 })));
+      const circle = (cx, cz, rad, col) => {
+        const cp = [];
+        for (let i = 0; i <= 40; i++) {
+          const a = (i / 40) * Math.PI * 2;
+          cp.push(new THREE.Vector3(cx + rad * Math.cos(a), 0.03, cz + rad * Math.sin(a)));
+        }
+        scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cp), new THREE.LineBasicMaterial({ color: col })));
+      };
+      circle(0, 0, 4.5, 0x3b82f6);
+      [[-20, -7], [-20, 7], [20, -7], [20, 7]].forEach(([fx, fz]) => circle(fx, fz, 4.5, 0xef4444));
     })();
 
-    // Incremental 91 x 46 Live Heatmap Surface
-    const NX = 91, NZ = 46;
+    // High-Res 121 x 61 3D Surface Grid (0.5m spacing!)
+    const NX = 121, NZ = 61;
     const gridX = new Float32Array(NX), gridZ = new Float32Array(NZ);
     for (let ix = 0; ix < NX; ix++) gridX[ix] = -30 + (60 * ix) / (NX - 1);
     for (let iz = 0; iz < NZ; iz++) gridZ[iz] = -15 + (30 * iz) / (NZ - 1);
@@ -291,7 +304,7 @@
       for (let ix = 0; ix < NX; ix++) {
         if (insideRink(gridX[ix], gridZ[iz])) {
           positions.push(gridX[ix], 0.05, gridZ[iz]);
-          colors.push(0.06, 0.12, 0.22); // Unscanned dark ice blue
+          colors.push(0.06, 0.12, 0.22);
           vertMap[iz * NX + ix] = vCount++;
         }
       }
@@ -313,46 +326,44 @@
     surfGeo.setIndex(indices);
     surfGeo.computeVertexNormals();
 
-    const surfMesh = new THREE.Mesh(surfGeo, new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.35, metalness: 0.1, side: THREE.DoubleSide, transparent: true, opacity: 0.92
-    }));
-    scene.add(surfMesh);
+    scene.add(new THREE.Mesh(surfGeo, new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.35, metalness: 0.08, side: THREE.DoubleSide, transparent: true, opacity: 0.92
+    })));
 
-    // Glowing Skater Beacon + Heading Arrow + Live Path Ribbon
+    // Skater 3D Beacon + Uncertainty Halo (shows EKF covariance radius!)
     const skaterGroup = new THREE.Group();
     const beaconMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.55, 0.75, 1.4, 16),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 })
+      new THREE.CylinderGeometry(0.45, 0.65, 1.35, 16),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9 })
     );
-    beaconMesh.position.y = 0.75;
+    beaconMesh.position.y = 0.7;
     skaterGroup.add(beaconMesh);
 
     const noseMesh = new THREE.Mesh(
-      new THREE.ConeGeometry(0.42, 1.2, 12),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.5 })
+      new THREE.ConeGeometry(0.38, 1.1, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.6 })
     );
     noseMesh.rotation.z = -Math.PI / 2;
-    noseMesh.position.set(1.0, 0.75, 0);
+    noseMesh.position.set(0.95, 0.75, 0);
     skaterGroup.add(noseMesh);
 
-    const pulseRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.9, 1.35, 32),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+    const covRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.88, 1.0, 36),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
     );
-    pulseRing.rotation.x = -Math.PI / 2;
-    pulseRing.position.y = 0.12;
-    skaterGroup.add(pulseRing);
+    covRing.rotation.x = -Math.PI / 2;
+    covRing.position.y = 0.14;
+    skaterGroup.add(covRing);
     scene.add(skaterGroup);
 
-    const MAX_TRAIL = 3000;
+    const MAX_TRAIL = 4000;
     const trailPos = new Float32Array(MAX_TRAIL * 3);
     const trailCol = new Float32Array(MAX_TRAIL * 3);
     const trailGeo = new THREE.BufferGeometry();
     trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
     trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
     trailGeo.setDrawRange(0, 0);
-    const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColors: true }));
-    scene.add(trailLine);
+    scene.add(new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColors: true })));
     let trailCount = 0;
 
     function scoreToRGB(score) {
@@ -365,11 +376,11 @@
     }
 
     function splatHeatmap(wx, wz, score) {
-      const sigma2 = 2 * 3.8 * 3.8;
-      const ixMin = Math.max(0, Math.floor(((wx - 9 + 30) / 60) * (NX - 1)));
-      const ixMax = Math.min(NX - 1, Math.ceil(((wx + 9 + 30) / 60) * (NX - 1)));
-      const izMin = Math.max(0, Math.floor(((wz - 9 + 15) / 30) * (NZ - 1)));
-      const izMax = Math.min(NZ - 1, Math.ceil(((wz + 9 + 15) / 30) * (NZ - 1)));
+      const sigma2 = 2 * 2.6 * 2.6; // Tighter 2.6m footprint for crisp free-roam lanes!
+      const ixMin = Math.max(0, Math.floor(((wx - 6.5 + 30) / 60) * (NX - 1)));
+      const ixMax = Math.min(NX - 1, Math.ceil(((wx + 6.5 + 30) / 60) * (NX - 1)));
+      const izMin = Math.max(0, Math.floor(((wz - 6.5 + 15) / 30) * (NZ - 1)));
+      const izMax = Math.min(NZ - 1, Math.ceil(((wz + 6.5 + 15) / 30) * (NZ - 1)));
 
       for (let iz = izMin; iz <= izMax; iz++) {
         for (let ix = ixMin; ix <= ixMax; ix++) {
@@ -377,14 +388,14 @@
           if (vIdx < 0) continue;
           const dx = gridX[ix] - wx, dz = gridZ[iz] - wz;
           const d2 = dx * dx + dz * dz;
-          if (d2 > 81) continue;
+          if (d2 > 42.25) continue;
           const w = Math.exp(-d2 / sigma2);
           const cell = iz * NX + ix;
           gridW[cell] += w;
           gridV[cell] += w * score;
           const val = gridV[cell] / gridW[cell];
           const col = scoreToRGB(val);
-          posAttr.setY(vIdx, 0.08 + (val / 100) * 5.2);
+          posAttr.setY(vIdx, 0.08 + (val / 100) * 5.0);
           colAttr.setXYZ(vIdx, col.r, col.g, col.b);
         }
       }
@@ -394,7 +405,7 @@
     }
 
     // =========================================================================
-    // 3. REAL-TIME CAUSAL DSP & AUTONOMOUS CORNER-LOCKED KALMAN TRACKER
+    // 3. FREE-ROAM 2D EXTENDED KALMAN FILTER + STRIDE/COAST ODOMETRY + DSP
     // =========================================================================
     function makeBiquad(type, fc, fs) {
       const w0 = 2 * Math.PI * fc / fs;
@@ -413,9 +424,13 @@
       return y;
     }
 
-    class AutonomousIceEngine {
+    class FreeRoamIceTracker {
       constructor() {
-        this.rink = new OlympicRink(1.5);
+        this.anchorX = 0;
+        this.anchorZ = 0;
+        this.anchorHeadingRad = 0;
+        this.strideGain = 1.0;
+        this.useGpsEkf = true;
         this.reset();
       }
 
@@ -423,50 +438,63 @@
         this.state = 'IDLE'; // IDLE | CALIBRATING | ACTIVE
         this.mode = 'NONE';  // LIVE | DEMO
         this.fs = 60.0;
-        this.dtCount = 0;
-        this.dtSum = 0;
-        this.lastPerfMs = null;
+        this.dtCount = 0; this.dtSum = 0; this.lastPerfMs = null;
 
-        // Gravity & Calibration
         this.gLP = { x: 0, y: 0, z: -9.80665 };
         this.hasGravityInit = false;
         this.calTime = 0;
-        this.calYawSamples = [];
-        this.calNoiseSamples = [];
+        this.calYaw = [];
+        this.calNoise = [];
         this.yawBias = 0;
         this.noiseFloor = 0.015;
 
-        // Cascaded 4th-order Filters (designed dynamically once fs locks)
         this.filtersReady = false;
-        this.hp1 = null; this.hp2 = null;
-        this.lp1 = null; this.lp2 = null;
-        this.strideHP = null; this.strideLP = null;
-
-        // Sliding window
         this.bpBuf = [];
         this.strideBuf = [];
         this.scopeBuf = new Float32Array(120);
         this.samplesSinceEmit = 0;
 
-        // Autonomous Navigation & Corner-Locking
-        this.cumYawRad = 0;
-        this.ccw = null; // auto-detected at 30 deg turn
-        this.nextCornerTargetDeg = 45;
-        this.cornerIndex = 0;
-        this.sEst = 0;
-        this.sAtLastCornerEst = 0;
-        this.sBlendOffset = 0;
-        this.speedScale = 1.0;
-        this.estSpeed = 0;
-        this.zuptCounter = 0;
+        // True Free-Roam 2D State + Covariance (EKF)
+        this.x = this.anchorX;
+        this.z = this.anchorZ;
+        this.psi = this.anchorHeadingRad;
+        this.speed = 0;
+        this.posVar = 0.25; // Uncertainty variance (m^2)
+        this.distSkated = 0;
+        this.zuptTime = 0;
         this.motionState = 'STOP';
-        this.lastPose = { x: 0, z: 13.5, yawRad: 0 };
 
-        // Telemetry & Export
+        // GPS EKF Anchor
+        this.gpsOrigin = null; // { lat, lon, startX, startZ }
+        this.gpsStatus = 'OFF';
+        this.gpsAcc = null;
+
         this.liveScore = 0;
         this.liveKurt = 3.0;
         this.recordedRows = [];
         this.logStartMs = performance.now();
+        this.syncSkaterBeacon();
+      }
+
+      setPositionManually(nx, nz) {
+        const clamped = clampInsideBoards(nx, nz, 0.5);
+        this.x = clamped.x;
+        this.z = clamped.z;
+        this.posVar = 0.15; // High confidence after manual tap!
+        if (this.state === 'IDLE') {
+          this.anchorX = clamped.x;
+          this.anchorZ = clamped.z;
+        }
+        if (this.gpsOrigin && this.lastGpsLatLon) {
+          // Re-align GPS local origin to tapped position
+          this.gpsOrigin = {
+            lat: this.lastGpsLatLon.lat,
+            lon: this.lastGpsLatLon.lon,
+            x: clamped.x,
+            z: clamped.z
+          };
+        }
+        this.syncSkaterBeacon();
       }
 
       initFilters(fs) {
@@ -477,15 +505,69 @@
         this.lp1 = makeBiquad('lp', lpFc, fs);
         this.lp2 = makeBiquad('lp', lpFc, fs);
 
-        this.strideHP = makeBiquad('hp', 1.2, fs);
-        this.strideLP = makeBiquad('lp', 4.5, fs);
+        this.sHP = makeBiquad('hp', 1.2, fs);
+        this.sLP = makeBiquad('lp', 4.5, fs);
+        this.latHP = makeBiquad('hp', 1.0, fs);
+        this.latLP = makeBiquad('lp', 4.5, fs);
         this.filtersReady = true;
+      }
+
+      syncSkaterBeacon() {
+        skaterGroup.position.set(this.x, 0, this.z);
+        skaterGroup.rotation.y = -this.psi;
+        const rad = Math.max(0.6, Math.min(6.0, Math.sqrt(this.posVar)));
+        covRing.scale.set(rad, rad, 1);
+      }
+
+      ingestGps(lat, lon, accMeters) {
+        this.lastGpsLatLon = { lat, lon };
+        this.gpsAcc = accMeters;
+        if (!this.useGpsEkf || this.state !== 'ACTIVE') return;
+
+        // Lee Valley Lat/Lon -> Local meters (approx bearing of Lea Bridge Rd pads: ~0 deg local alignment)
+        if (!this.gpsOrigin) {
+          if (accMeters <= 16) {
+            this.gpsOrigin = { lat, lon, x: this.x, z: this.z };
+            this.gpsStatus = `ANCHOR ±${accMeters.toFixed(0)}m`;
+          } else {
+            this.gpsStatus = `WEAK ±${accMeters.toFixed(0)}m`;
+          }
+          return;
+        }
+
+        // Convert lat/lon delta to East/North meters
+        const cosLat = Math.cos(this.gpsOrigin.lat * Math.PI / 180);
+        const dEast = (lon - this.gpsOrigin.lon) * 111320 * cosLat;
+        const dNorth = (lat - this.gpsOrigin.lat) * 110540;
+        const zMeasX = this.gpsOrigin.x + dEast;
+        const zMeasZ = this.gpsOrigin.z - dNorth;
+
+        // Reject noisy indoor GPS or wild roof-bounce outliers (> 3-sigma Mahalanobis gate)
+        if (accMeters > 12.0 || !insideRink(zMeasX, zMeasZ, -4.0)) {
+          this.gpsStatus = `GATE REJ ±${accMeters.toFixed(0)}m`;
+          return;
+        }
+
+        const R = accMeters * accMeters;
+        const innov2 = (zMeasX - this.x) ** 2 + (zMeasZ - this.z) ** 2;
+        if (innov2 > 9.0 * (this.posVar + R)) {
+          this.gpsStatus = `SPIKE REJ`;
+          return;
+        }
+
+        // 2D Kalman Measurement Update
+        const K = this.posVar / (this.posVar + R);
+        this.x += K * (zMeasX - this.x);
+        this.z += K * (zMeasZ - this.z);
+        this.posVar *= (1 - K);
+        const clamped = clampInsideBoards(this.x, this.z, 0.65);
+        this.x = clamped.x; this.z = clamped.z;
+        this.gpsStatus = `LOCK ±${accMeters.toFixed(0)}m`;
       }
 
       ingestSample(axTot, ayTot, azTot, axLin, ayLin, azLin, wxRad, wyRad, wzRad, nowMs) {
         if (this.state === 'IDLE') return;
 
-        // 1. Auto-measure true sample rate fs
         let dt = 1 / this.fs;
         if (this.lastPerfMs !== null) {
           const rawDt = (nowMs - this.lastPerfMs) / 1000.0;
@@ -500,16 +582,12 @@
           }
         }
         this.lastPerfMs = nowMs;
-        if (!this.filtersReady && this.calTime > 0.4) this.initFilters(this.fs);
+        if (!this.filtersReady && this.calTime > 0.35) this.initFilters(this.fs);
 
-        // 2. Gravity Vector Extraction (Immune to any pocket tilt)
-        let gxRaw, gyRaw, gzRaw;
-        if (axLin !== null && ayLin !== null && azLin !== null) {
-          gxRaw = axTot - axLin; gyRaw = ayTot - ayLin; gzRaw = azTot - azLin;
-        } else {
-          // Fallback if browser omits linear acceleration
-          gxRaw = axTot; gyRaw = ayTot; gzRaw = azTot;
-        }
+        // 1. Gravity vector & vertical/horizontal projection
+        const gxRaw = axLin !== null ? (axTot - axLin) : axTot;
+        const gyRaw = axLin !== null ? (ayTot - ayLin) : ayTot;
+        const gzRaw = axLin !== null ? (azTot - azLin) : azTot;
 
         if (!this.hasGravityInit) {
           this.gLP = { x: gxRaw, y: gyRaw, z: gzRaw };
@@ -524,135 +602,116 @@
         const gNorm = Math.max(Math.hypot(this.gLP.x, this.gLP.y, this.gLP.z), 1e-4);
         const ux = this.gLP.x / gNorm, uy = this.gLP.y / gNorm, uz = this.gLP.z / gNorm;
 
-        // Pure linear user acceleration (g-units) & vertical projection
         const linX = (axLin !== null ? axLin : (axTot - this.gLP.x)) / 9.80665;
         const linY = (ayLin !== null ? ayLin : (ayTot - this.gLP.y)) / 9.80665;
         const linZ = (azLin !== null ? azLin : (azTot - this.gLP.z)) / 9.80665;
+
         const aVert = linX * ux + linY * uy + linZ * uz;
+        // Horizontal plane acceleration magnitude (captures skating pushes regardless of phone twist!)
+        const hX = linX - aVert * ux, hY = linY - aVert * uy, hZ = linZ - aVert * uz;
+        const aHorizMag = Math.hypot(hX, hY, hZ);
 
-        // Pure horizontal turning rate projected onto true vertical axis (no gimbal lock!)
-        const rawYaw = -(wxRad * ux + wyRad * uy + wzRad * uz);
+        // Right-hand rule CW yaw rate (+ is turning right on screen!)
+        const rawYawCW = (wxRad * ux + wyRad * uy + wzRad * uz);
 
-        // 3. Autonomous 2.2-Second Startup Self-Calibration
+        // 2. Startup Self-Calibration (2.0s)
         if (this.state === 'CALIBRATING') {
           this.calTime += dt;
-          this.calYawSamples.push(rawYaw);
+          this.calYaw.push(rawYawCW);
           if (this.filtersReady) {
             const hp = stepBiquad(this.lp2, stepBiquad(this.lp1, stepBiquad(this.hp2, stepBiquad(this.hp1, aVert))));
-            this.calNoiseSamples.push(Math.abs(hp));
+            this.calNoise.push(Math.abs(hp));
           }
-          if (this.calTime >= 2.2) {
-            this.calYawSamples.sort((a, b) => a - b);
-            this.yawBias = this.calYawSamples[Math.floor(this.calYawSamples.length / 2)] || 0;
-            if (this.calNoiseSamples.length > 20) {
-              const meanAbs = this.calNoiseSamples.reduce((s, v) => s + v, 0) / this.calNoiseSamples.length;
-              this.noiseFloor = Math.min(0.05, meanAbs * 1.15);
+          if (this.calTime >= 2.0) {
+            this.calYaw.sort((a, b) => a - b);
+            this.yawBias = this.calYaw[Math.floor(this.calYaw.length / 2)] || 0;
+            if (this.calNoise.length > 15) {
+              const m = this.calNoise.reduce((s, v) => s + v, 0) / this.calNoise.length;
+              this.noiseFloor = Math.min(0.05, m * 1.15);
             }
             this.state = 'ACTIVE';
-            updateStateBadge('ACTIVE', 'live');
-            document.getElementById('statusText').textContent = 'Calibrated! Skate smooth laps ~1.5m from boards.';
+            updateStateBadge('FREE-ROAM', 'live');
+            document.getElementById('statusText').textContent = 'Tracking anywhere on pad! Skate freely — tap 2D map anytime to snap.';
           }
           return;
         }
 
-        // 4. Filter into Ice Chatter (10-26 Hz) & Stride Cadence (1.2-4.5 Hz)
+        // 3. Bandpass DSP: Ice Chatter (10-26 Hz) + Stride Propulsion (1.2-4.5 Hz)
         const chatter = stepBiquad(this.lp2, stepBiquad(this.lp1, stepBiquad(this.hp2, stepBiquad(this.hp1, aVert))));
-        const stride = stepBiquad(this.strideLP, stepBiquad(this.strideHP, aVert));
+        const vStride = stepBiquad(this.sLP, stepBiquad(this.sHP, aVert));
+        const hStride = stepBiquad(this.latLP, stepBiquad(this.latHP, aHorizMag));
 
-        // Update oscilloscope buffer
         this.scopeBuf.copyWithin(0, 1);
         this.scopeBuf[this.scopeBuf.length - 1] = chatter;
 
         this.bpBuf.push(chatter);
-        this.strideBuf.push(stride);
+        this.strideBuf.push(Math.hypot(vStride, hStride));
         const winLen = Math.max(12, Math.round(0.45 * this.fs));
         if (this.bpBuf.length > winLen) { this.bpBuf.shift(); this.strideBuf.shift(); }
 
-        // 5. ZUPT (Zero-Velocity Update) + Dynamic Speed Estimator
-        const yawCorr = rawYaw - this.yawBias;
-        const instantEnergy = Math.abs(stride) + Math.abs(chatter);
+        // 4. Free-Roam Kinematics: Heading + Propulsion/Glide/ZUPT
+        const yawCW = rawYawCW - this.yawBias;
+        const energy = Math.abs(vStride) + Math.abs(hStride) + Math.abs(chatter);
 
-        if (instantEnergy < 0.022 && Math.abs(yawCorr) < 0.06) {
-          this.zuptCounter += dt;
+        if (energy < 0.025 && Math.abs(yawCW) < 0.07) {
+          this.zuptTime += dt;
         } else {
-          this.zuptCounter = Math.max(0, this.zuptCounter - dt * 2.5);
+          this.zuptTime = Math.max(0, this.zuptTime - dt * 3.0);
         }
 
-        if (this.zuptCounter > 0.45) {
-          // Stationary: zero speed + slowly refine gyro bias
+        if (this.zuptTime > 0.38) {
+          // ZUPT: Stationary on ice -> stop cleanly & refine gyro drift bias
           this.motionState = 'STOP';
-          this.estSpeed = 0;
-          this.yawBias = 0.97 * this.yawBias + 0.03 * rawYaw;
+          this.speed *= Math.exp(-dt * 12.0);
+          if (this.speed < 0.08) this.speed = 0;
+          this.yawBias = 0.96 * this.yawBias + 0.04 * rawYawCW;
         } else {
-          // Moving: estimate skating speed from stride RMS + vibration presence
           let strideSq = 0;
           for (let i = 0; i < this.strideBuf.length; i++) strideSq += this.strideBuf[i] ** 2;
-          const strideRms = Math.sqrt(strideSq / Math.max(1, this.strideBuf.length));
+          const pushRms = Math.sqrt(strideSq / Math.max(1, this.strideBuf.length));
 
-          const baseCruise = 4.6;
-          const rawSpeed = strideRms > 0.03 ? Math.min(7.8, 3.2 + strideRms * 12.0) : baseCruise;
-          this.estSpeed = rawSpeed * this.speedScale;
-          this.motionState = Math.abs(yawCorr) > 0.22 ? 'TURN' : (strideRms > 0.05 ? 'SKATE' : 'GLIDE');
-
-          // Integrate heading & forward arc length
-          this.cumYawRad += yawCorr * dt;
-          this.sEst += this.estSpeed * dt;
-        }
-
-        // Decay corner-snap blend smoothly so beacon never jumps harshly
-        this.sBlendOffset *= Math.exp(-dt * 4.5);
-
-        // 6. Autonomous Direction Detection & Corner-Locking
-        const deg = this.cumYawRad * (180 / Math.PI);
-        if (this.ccw === null && Math.abs(deg) > 28) {
-          this.ccw = deg > 0;
-          document.getElementById('lblDir').textContent = this.ccw ? 'AUTO: CCW' : 'AUTO: CW';
-        }
-
-        const absDeg = this.ccw === null ? Math.abs(deg) : (this.ccw ? deg : -deg);
-        if (absDeg >= this.nextCornerTargetDeg) {
-          const lapIdx = Math.floor(this.cornerIndex / 4);
-          const cIdx = this.cornerIndex % 4;
-          const sTrueCorner = lapIdx * this.rink.lapLength + this.rink.cornerS[cIdx];
-
-          // Adapt speed scale after first straightaway lock
-          if (this.cornerIndex >= 1) {
-            const prevLap = Math.floor((this.cornerIndex - 1) / 4);
-            const prevC = (this.cornerIndex - 1) % 4;
-            const sPrevTrue = prevLap * this.rink.lapLength + this.rink.cornerS[prevC];
-            const dsTrue = sTrueCorner - sPrevTrue;
-            const dsEst = this.sEst - this.sAtLastCornerEst;
-            if (dsEst > 5.0) {
-              const ratio = dsTrue / dsEst;
-              this.speedScale = Math.max(0.65, Math.min(1.45, 0.55 * this.speedScale + 0.45 * (this.speedScale * ratio)));
+          if (pushRms > 0.042) {
+            // Active skating strides -> accelerate toward stride-implied speed
+            const targetV = Math.min(7.8, (1.5 + pushRms * 11.5) * this.strideGain);
+            this.speed += (targetV - this.speed) * (1 - Math.exp(-dt * 3.2));
+            this.motionState = Math.abs(yawCW) > 0.28 ? 'CARVE' : 'SKATE';
+          } else {
+            // Gliding / coasting on ice without pushes -> realistic slow friction decay
+            if (this.speed < 0.5 && energy > 0.03) {
+              this.speed = 2.2 * this.strideGain; // Gentle initial push-off detection
+            } else {
+              this.speed *= Math.exp(-dt * 0.22);
             }
+            this.motionState = Math.abs(yawCW) > 0.22 ? 'TURN' : 'GLIDE';
           }
 
-          // Lock position smoothly onto exact Olympic corner
-          this.sBlendOffset = (this.sEst + this.sBlendOffset) - sTrueCorner;
-          this.sEst = sTrueCorner;
-          this.sAtLastCornerEst = sTrueCorner;
+          // Integrate true free-roam heading & 2D (X, Z) position
+          this.psi += yawCW * dt;
+          const ds = this.speed * dt;
+          const nextX = this.x + ds * Math.cos(this.psi);
+          const nextZ = this.z + ds * Math.sin(this.psi);
+          const bounded = clampInsideBoards(nextX, nextZ, 0.65);
 
-          this.cornerIndex++;
-          this.nextCornerTargetDeg += 90;
+          this.x = bounded.x;
+          this.z = bounded.z;
+          this.distSkated += ds;
+
+          // Grow EKF uncertainty slightly with distance traveled (reduced if GPS locks)
+          this.posVar += (0.045 * ds) + (0.01 * dt);
         }
 
-        // Update Live Pose
-        const sRender = this.sEst + this.sBlendOffset;
-        this.lastPose = this.rink.arcToPose(sRender, this.ccw === true);
-        skaterGroup.position.set(this.lastPose.x, 0, this.lastPose.z);
-        skaterGroup.rotation.y = -this.lastPose.yawRad;
+        this.syncSkaterBeacon();
 
-        // 7. Emit Roughness Window every ~0.22s when moving
+        // 5. Paint Live 3D Roughness Surface
         this.samplesSinceEmit++;
-        const emitEvery = Math.max(6, Math.round(0.22 * this.fs));
+        const emitEvery = Math.max(6, Math.round(0.20 * this.fs));
         if (this.bpBuf.length >= winLen && this.samplesSinceEmit >= emitEvery) {
           this.samplesSinceEmit = 0;
-          this.computeAndPaintWindow(sRender);
+          this.paintCurrentSpot();
         }
       }
 
-      computeAndPaintWindow(sRender) {
+      paintCurrentSpot() {
         const n = this.bpBuf.length;
         let mean = 0, sumSq = 0;
         for (let i = 0; i < n; i++) { mean += this.bpBuf[i]; sumSq += this.bpBuf[i] ** 2; }
@@ -668,8 +727,7 @@
         m2 /= n; m4 /= n;
         const kurt = (rms > 1e-4 && m2 > 1e-10) ? Math.min(20, m4 / (m2 * m2)) : 3.0;
 
-        // Speed-normalized ice roughness (0 - 100)
-        const vNorm = Math.max(2.2, Math.min(9.5, this.estSpeed || 4.8));
+        const vNorm = Math.max(2.0, Math.min(9.0, this.speed || 4.0));
         const rmsNorm = rms * Math.pow(5.0 / vNorm, 1.3);
         const rutPen = Math.max(0, kurt - 3.3) * 2.4;
         const score = Math.max(0, Math.min(100, rmsNorm * 430.0 + rutPen));
@@ -677,15 +735,14 @@
         this.liveScore = score;
         this.liveKurt = kurt;
 
-        if (this.motionState !== 'STOP') {
-          splatHeatmap(this.lastPose.x, this.lastPose.z, score);
+        if (this.motionState !== 'STOP' && this.speed > 0.35) {
+          splatHeatmap(this.x, this.z, score);
 
           if (trailCount < MAX_TRAIL) {
             const c = scoreToRGB(score);
-            const y = 0.25 + (score / 100) * 5.2;
-            trailPos[trailCount * 3] = this.lastPose.x;
-            trailPos[trailCount * 3 + 1] = y;
-            trailPos[trailCount * 3 + 2] = this.lastPose.z;
+            trailPos[trailCount * 3] = this.x;
+            trailPos[trailCount * 3 + 1] = 0.25 + (score / 100) * 5.0;
+            trailPos[trailCount * 3 + 2] = this.z;
             trailCol[trailCount * 3] = c.r; trailCol[trailCount * 3 + 1] = c.g; trailCol[trailCount * 3 + 2] = c.b;
             trailCount++;
             trailGeo.attributes.position.needsUpdate = true;
@@ -693,34 +750,26 @@
             trailGeo.setDrawRange(0, trailCount);
           }
 
-          const row = {
+          this.recordedRows.push({
             t: ((performance.now() - this.logStartMs) / 1000).toFixed(2),
-            x: this.lastPose.x.toFixed(2),
-            z: this.lastPose.z.toFixed(2),
-            s: sRender.toFixed(2),
+            x: this.x.toFixed(2),
+            z: this.z.toFixed(2),
+            psi: (this.psi * 180 / Math.PI).toFixed(1),
             score: score.toFixed(1),
             kurt: kurt.toFixed(2),
-            speed: this.estSpeed.toFixed(2)
-          };
-          this.recordedRows.push(row);
-
-          // Crash-proof auto-save every 20 samples
-          if (this.recordedRows.length % 20 === 0) {
-            try { localStorage.setItem('lv_last_scan', JSON.stringify(this.recordedRows)); } catch {}
-          }
+            speed: this.speed.toFixed(2)
+          });
         }
       }
     }
 
-    const engine = new AutonomousIceEngine();
+    const tracker = new FreeRoamIceTracker();
 
     // =========================================================================
-    // 4. iOS PERMISSION, SENSOR STREAMING, WAKE LOCK & DEMO BOT
+    // 4. PERMISSIONS, LIVE SENSORS, GPS WATCH & FREE-ROAM DEMO BOT
     // =========================================================================
-    let wakeLock = null;
-    let demoTimer = null;
-    let motionListenerActive = false;
-    let followCam = false;
+    let wakeLock = null, demoTimer = null, gpsWatchId = null;
+    let motionBound = false, followCam = true;
 
     if (!window.isSecureContext) {
       document.getElementById('httpsWarn').style.display = 'block';
@@ -745,19 +794,16 @@
     }
 
     function onDeviceMotion(e) {
-      if (engine.mode !== 'LIVE') return;
+      if (tracker.mode !== 'LIVE') return;
       const tot = e.accelerationIncludingGravity;
       if (!tot || tot.x === null) return;
-      const lin = e.acceleration;
-      const rot = e.rotationRate;
-
-      // W3C spec: beta=wx, gamma=wy, alpha=wz (in deg/s)
+      const lin = e.acceleration, rot = e.rotationRate;
       const D2R = Math.PI / 180;
       const wx = rot && rot.beta  !== null ? rot.beta  * D2R : 0;
       const wy = rot && rot.gamma !== null ? rot.gamma * D2R : 0;
       const wz = rot && rot.alpha !== null ? rot.alpha * D2R : 0;
 
-      engine.ingestSample(
+      tracker.ingestSample(
         tot.x, tot.y, tot.z,
         lin && lin.x !== null ? lin.x : null,
         lin && lin.y !== null ? lin.y : null,
@@ -767,108 +813,116 @@
       );
     }
 
-    async function startLiveSensors() {
+    async function startLive() {
       stopAll();
       clearVisuals();
-      engine.reset();
+      tracker.reset();
 
-      // Request iOS permissions SYNCHRONOUSLY inside click handler
       try {
         const reqM = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'
-          ? DeviceMotionEvent.requestPermission()
-          : Promise.resolve('granted');
+          ? DeviceMotionEvent.requestPermission() : Promise.resolve('granted');
         const reqO = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'
-          ? DeviceOrientationEvent.requestPermission()
-          : Promise.resolve('granted');
+          ? DeviceOrientationEvent.requestPermission() : Promise.resolve('granted');
         const [resM] = await Promise.all([reqM, reqO]);
         if (resM !== 'granted') {
           updateStateBadge('DENIED', 'err');
-          document.getElementById('statusText').textContent = 'Motion permission denied. Reset Safari website permissions & retry.';
+          document.getElementById('statusText').textContent = 'Motion permission denied in Safari.';
           return;
         }
       } catch (err) {
-        updateStateBadge('BLOCKED', 'err');
-        document.getElementById('statusText').textContent = `Sensor permission blocked (${err.message}). Must use https:// on iPhone!`;
+        updateStateBadge('HTTPS REQ', 'err');
+        document.getElementById('statusText').textContent = `Blocked (${err.message}). Must use https:// on iPhone!`;
         return;
       }
 
-      if (!('ondevicemotion' in window)) {
-        updateStateBadge('NO GYRO', 'err');
-        document.getElementById('statusText').textContent = 'DeviceMotion not found on this device. Try the Autonomous Demo Bot!';
-        return;
-      }
-
-      // Screen Wake Lock so iPhone stays awake in pocket
       try {
         if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
       } catch {}
 
-      engine.mode = 'LIVE';
-      engine.state = 'CALIBRATING';
-      updateStateBadge('CALIBRATING 2s', 'cal');
-      document.getElementById('statusText').textContent = 'Hold phone steady in pocket for 2 seconds (auto-calibrating)...';
-
-      if (!motionListenerActive) {
-        window.addEventListener('devicemotion', onDeviceMotion, true);
-        motionListenerActive = true;
+      if (tracker.useGpsEkf && 'geolocation' in navigator) {
+        tracker.gpsStatus = 'SEARCHING';
+        gpsWatchId = navigator.geolocation.watchPosition(
+          pos => tracker.ingestGps(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+          () => { tracker.gpsStatus = 'NO GPS'; },
+          { enableHighAccuracy: true, maximumAge: 1000, timeout: 8000 }
+        );
       }
 
-      // Watchdog: detect desktop browsers that fire zero devicemotion events
+      tracker.mode = 'LIVE';
+      tracker.state = 'CALIBRATING';
+      updateStateBadge('CAL 2s', 'cal');
+      document.getElementById('statusText').textContent = 'Hold still facing chosen direction for 2s to auto-calibrate...';
+
+      if (!motionBound) {
+        window.addEventListener('devicemotion', onDeviceMotion, true);
+        motionBound = true;
+      }
+
       setTimeout(() => {
-        if (engine.mode === 'LIVE' && engine.lastPerfMs === null) {
-          updateStateBadge('NO EVENTS', 'err');
-          document.getElementById('statusText').textContent = 'No IMU events arriving (desktop PC?). Click "Autonomous Demo Bot" to test.';
+        if (tracker.mode === 'LIVE' && tracker.lastPerfMs === null) {
+          updateStateBadge('NO IMU', 'err');
+          document.getElementById('statusText').textContent = 'No sensor events (desktop browser?). Click "Free-Roam Demo Bot" to test!';
         }
       }, 1500);
     }
 
-    function startAutonomousDemo() {
+    // Free-Roam Demo Bot: skates center-ice crossovers, figure-8s & goal creases!
+    function startFreeRoamDemo() {
       stopAll();
       clearVisuals();
-      engine.reset();
-      engine.mode = 'DEMO';
-      engine.state = 'CALIBRATING';
-      updateStateBadge('CALIBRATING 2s', 'cal');
-      document.getElementById('statusText').textContent = 'Demo Bot auto-calibrating for 2s, then skating Lee Valley autonomously...';
+      tracker.anchorX = 0; tracker.anchorZ = 0; tracker.anchorHeadingRad = 0;
+      tracker.reset();
+      tracker.mode = 'DEMO';
+      tracker.state = 'CALIBRATING';
+      updateStateBadge('CAL 2s', 'cal');
+      document.getElementById('statusText').textContent = 'Demo Bot auto-calibrating 2s, then free-roaming center ice & creases...';
 
-      const simRink = new OlympicRink(1.5);
-      let simT = 0, simS = 0;
-      let prevPose = simRink.arcToPose(0, false);
+      let simT = 0;
+      let trueX = 0, trueZ = 0, prevHeading = 0;
 
       demoTimer = setInterval(() => {
         const dt = 1 / 60;
         simT += dt;
         const nowMs = performance.now();
 
-        // Pause for 2.2s calibration + simulate a brief stop at t=14..16s (tests ZUPT!)
-        const isStopped = simT < 2.2 || (simT > 14.0 && simT < 16.0);
-        const speed = isStopped ? 0 : 5.1 + 0.4 * Math.sin(simT * 0.4);
-        simS += speed * dt;
+        // Lissajous figure-8 free-roam path covering center ice, blue lines & creases!
+        const isStopped = simT < 2.1 || (simT > 16.0 && simT < 18.0);
+        const u = Math.max(0, simT - 2.1 - (simT > 18 ? 2.0 : (simT > 16 ? simT - 16 : 0)));
+        const targetX = 23.0 * Math.sin(0.24 * u);
+        const targetZ = 11.2 * Math.sin(0.48 * u);
 
-        const pose = simRink.arcToPose(simS, false);
-        let dYaw = pose.yawRad - prevPose.yawRad;
-        while (dYaw > Math.PI) dYaw -= 2 * Math.PI;
-        while (dYaw < -Math.PI) dYaw += 2 * Math.PI;
-        prevPose = pose;
+        const vx = isStopped ? 0 : (targetX - trueX) / dt;
+        const vz = isStopped ? 0 : (targetZ - trueZ) / dt;
+        const spd = Math.hypot(vx, vz);
+        trueX = targetX; trueZ = targetZ;
 
-        const yawRate = (isStopped ? 0 : dYaw / dt) + 0.018; // Inject 0.018 rad/s bias!
+        let heading = spd > 0.1 ? Math.atan2(vz, vx) : prevHeading;
+        let dH = heading - prevHeading;
+        while (dH > Math.PI) dH -= 2 * Math.PI;
+        while (dH < -Math.PI) dH += 2 * Math.PI;
+        prevHeading = heading;
 
-        // Simulate pocket tilted at 35 deg around X
-        const tilt = 0.61;
-        const gx = 0, gy = 9.80665 * Math.sin(tilt), gz = -9.80665 * Math.cos(tilt);
+        const yawCW = (isStopped ? 0 : dH / dt) + 0.015; // Realistic gyro bias
+
+        // Simulate 32-deg pocket tilt
+        const tilt = 0.56;
+        const gy = 9.80665 * Math.sin(tilt), gz = -9.80665 * Math.cos(tilt);
         const uy = Math.sin(tilt), uz = -Math.cos(tilt);
 
-        const stride = isStopped ? 0 : 0.24 * Math.sin(2 * Math.PI * 2.3 * simT);
-        const eastWear = 0.12 * Math.exp(-((pose.x - 24) ** 2 + pose.z ** 2) / 35);
-        const southWear = 0.07 * Math.exp(-((pose.z + 13.5) ** 2) / 5);
-        const rut = (!isStopped && (Math.hypot(pose.x + 15, pose.z - 13.5) < 0.8 || Math.hypot(pose.x - 20, pose.z + 10) < 0.8)) ? 0.45 : 0;
-        const chatter = (isStopped ? 0.004 : (0.025 + eastWear + southWear)) * Math.sin(2 * Math.PI * 19.0 * simT) + rut;
-        const aVertMs2 = (stride + chatter) * 9.80665;
+        const strideAmp = isStopped ? 0 : Math.min(0.32, Math.max(0.06, (spd - 1.5) / 11.5));
+        const stride = strideAmp * 1.41 * Math.sin(2 * Math.PI * 2.1 * simT);
 
-        engine.ingestSample(
-          gx, gy + aVertMs2 * uy, gz + aVertMs2 * uz,
-          0, aVertMs2 * uy, aVertMs2 * uz,
-          0, -yawRate * uy, -yawRate * uz,
+        // Simulated worn spots: Center Ice circle & East Goal Crease
+        const centerWear = 0.08 * Math.exp(-(trueX ** 2 + trueZ ** 2) / 22);
+        const creaseWear = 0.14 * Math.exp(-((trueX - 22) ** 2 + trueZ ** 2) / 18);
+        const rut = (!isStopped && (Math.hypot(trueX - 10, trueZ + 5) < 0.7 || Math.hypot(trueX + 12, trueZ - 6) < 0.7)) ? 0.5 : 0;
+        const chatter = (isStopped ? 0.004 : (0.02 + centerWear + creaseWear)) * Math.sin(2 * Math.PI * 19.5 * simT) + rut;
+
+        const aV = (stride + chatter) * 9.80665;
+        tracker.ingestSample(
+          0, gy + aV * uy, gz + aV * uz,
+          0, aV * uy, aV * uz,
+          0, yawCW * uy, yawCW * uz,
           nowMs
         );
       }, 1000 / 60);
@@ -876,102 +930,136 @@
 
     function stopAll() {
       if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
-      engine.mode = 'NONE';
-      engine.state = 'IDLE';
+      if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
       if (wakeLock) { try { wakeLock.release(); } catch {} wakeLock = null; }
+      tracker.mode = 'NONE';
+      tracker.state = 'IDLE';
       updateStateBadge('IDLE', '');
     }
 
     // =========================================================================
-    // 5. 2D MINI RADAR, OSCILLOSCOPE & RENDER LOOP
+    // 5. INTERACTIVE 2D RINK PAD (TAP TO PLACE/SNAP) & LIVE RENDER LOOP
     // =========================================================================
     const scopeCtx = document.getElementById('scopeCanvas').getContext('2d');
-    const miniCtx = document.getElementById('miniCanvas').getContext('2d');
+    const miniCanvas = document.getElementById('miniCanvas');
+    const miniCtx = miniCanvas.getContext('2d');
 
-    function drawMiniAndScope(timeMs) {
-      // 1. Oscilloscope
-      scopeCtx.clearRect(0, 0, 300, 48);
+    // Tap/click on 2D Rink Map sets or snaps skater's exact (X, Z) position!
+    function handleMiniTap(clientX, clientY) {
+      const rect = miniCanvas.getBoundingClientRect();
+      const px = ((clientX - rect.left) / rect.width) * 240;
+      const py = ((clientY - rect.top) / rect.height) * 120;
+      const rx = ((px - 120) / (240 / 64));
+      const rz = ((py - 60) / (120 / 34));
+      tracker.setPositionManually(rx, rz);
+      document.getElementById('statusText').textContent = `Anchored position to (${tracker.x.toFixed(1)}m, ${tracker.z.toFixed(1)}m).`;
+    }
+    miniCanvas.addEventListener('pointerdown', e => handleMiniTap(e.clientX, e.clientY));
+
+    function drawHUD(tMs) {
+      // Oscilloscope
+      scopeCtx.clearRect(0, 0, 300, 42);
       scopeCtx.strokeStyle = '#38bdf8';
       scopeCtx.lineWidth = 1.5;
       scopeCtx.beginPath();
-      const buf = engine.scopeBuf;
-      for (let i = 0; i < buf.length; i++) {
-        const x = (i / (buf.length - 1)) * 300;
-        const y = 24 - Math.max(-22, Math.min(22, buf[i] * 75));
+      const b = tracker.scopeBuf;
+      for (let i = 0; i < b.length; i++) {
+        const x = (i / (b.length - 1)) * 300;
+        const y = 21 - Math.max(-19, Math.min(19, b[i] * 70));
         if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
       }
       scopeCtx.stroke();
 
-      // 2. 2D Mini Radar Map
-      miniCtx.clearRect(0, 0, 200, 100);
-      const sx = 200 / 64, sz = 100 / 34;
-      const toPX = (x) => 100 + x * sx;
-      const toPY = (z) => 50 + z * sz;
+      // 2D Mini Rink Map
+      miniCtx.clearRect(0, 0, 240, 120);
+      const sx = 240 / 64, sz = 120 / 34;
+      const toPX = x => 120 + x * sx, toPY = z => 60 + z * sz;
 
-      // Rink outline
       miniCtx.strokeStyle = 'rgba(226,232,240,0.45)';
       miniCtx.lineWidth = 1.2;
       miniCtx.beginPath();
       miniCtx.roundRect(toPX(-30), toPY(-15), 60 * sx, 30 * sz, 8.5 * sx);
       miniCtx.stroke();
 
-      // Center & Blue Lines
+      // Markings
       miniCtx.strokeStyle = 'rgba(239,68,68,0.45)';
-      miniCtx.beginPath(); miniCtx.moveTo(toPX(0), toPY(-15)); miniCtx.lineTo(toPX(0), toPY(15)); miniCtx.stroke();
+      miniCtx.beginPath();
+      miniCtx.moveTo(toPX(0), toPY(-15)); miniCtx.lineTo(toPX(0), toPY(15));
+      miniCtx.moveTo(toPX(-26), toPY(-12)); miniCtx.lineTo(toPX(-26), toPY(12));
+      miniCtx.moveTo(toPX(26), toPY(-12)); miniCtx.lineTo(toPX(26), toPY(12));
+      miniCtx.stroke();
+
       miniCtx.strokeStyle = 'rgba(59,130,246,0.45)';
       miniCtx.beginPath();
       miniCtx.moveTo(toPX(-8.8), toPY(-15)); miniCtx.lineTo(toPX(-8.8), toPY(15));
       miniCtx.moveTo(toPX(8.8), toPY(-15)); miniCtx.lineTo(toPX(8.8), toPY(15));
+      miniCtx.arc(toPX(0), toPY(0), 4.5 * sx, 0, Math.PI * 2);
       miniCtx.stroke();
 
-      // Live Path Dots
+      // Path dots
       for (let i = 0; i < trailCount; i += 2) {
         const rx = trailPos[i * 3], rz = trailPos[i * 3 + 2];
-        const r = Math.round(trailCol[i * 3] * 255);
-        const g = Math.round(trailCol[i * 3 + 1] * 255);
-        const b = Math.round(trailCol[i * 3 + 2] * 255);
-        miniCtx.fillStyle = `rgb(${r},${g},${b})`;
+        const r = Math.round(trailCol[i * 3] * 255), g = Math.round(trailCol[i * 3 + 1] * 255), bl = Math.round(trailCol[i * 3 + 2] * 255);
+        miniCtx.fillStyle = `rgb(${r},${g},${bl})`;
         miniCtx.fillRect(toPX(rx) - 1, toPY(rz) - 1, 2.5, 2.5);
       }
 
-      // Live Skater Dot
+      // Uncertainty Circle + Skater Arrow
+      const uncPx = Math.sqrt(tracker.posVar) * sx;
+      miniCtx.strokeStyle = 'rgba(56,189,248,0.45)';
+      miniCtx.beginPath();
+      miniCtx.arc(toPX(tracker.x), toPY(tracker.z), uncPx, 0, Math.PI * 2);
+      miniCtx.stroke();
+
+      const px = toPX(tracker.x), py = toPY(tracker.z);
       miniCtx.fillStyle = '#ffffff';
       miniCtx.beginPath();
-      miniCtx.arc(toPX(engine.lastPose.x), toPY(engine.lastPose.z), 4, 0, Math.PI * 2);
+      miniCtx.arc(px, py, 4, 0, Math.PI * 2);
       miniCtx.fill();
 
-      // HUD Text
-      const laps = engine.sEst / engine.rink.lapLength;
-      const headDeg = ((engine.cumYawRad * 180 / Math.PI) % 360 + 360) % 360;
-      document.getElementById('valRough').textContent = engine.liveScore.toFixed(1);
-      document.getElementById('valSpeed').textContent = `${engine.estSpeed.toFixed(1)} m/s`;
-      document.getElementById('valHead').textContent = `${headDeg.toFixed(0)}°`;
-      document.getElementById('valLaps').textContent = laps.toFixed(2);
-      document.getElementById('valMotion').textContent = engine.motionState;
-      document.getElementById('valFs').textContent = `${engine.fs.toFixed(0)} Hz`;
-      document.getElementById('valKurt').textContent = `K: ${engine.liveKurt.toFixed(1)}`;
-      document.getElementById('blackoutStat').textContent = `${laps.toFixed(2)} laps • Roughness ${engine.liveScore.toFixed(1)}`;
+      miniCtx.strokeStyle = '#38bdf8';
+      miniCtx.lineWidth = 2;
+      miniCtx.beginPath();
+      miniCtx.moveTo(px, py);
+      miniCtx.lineTo(px + Math.cos(tracker.psi) * 10, py + Math.sin(tracker.psi) * 10);
+      miniCtx.stroke();
 
-      // Pulse beacon ring
-      const pulse = 1 + 0.3 * Math.sin(timeMs * 0.008);
-      pulseRing.scale.set(pulse, pulse, 1);
+      // Telemetry text
+      const headDeg = ((tracker.psi * 180 / Math.PI) % 360 + 360) % 360;
+      document.getElementById('valPos').textContent = `${tracker.x.toFixed(1)}, ${tracker.z.toFixed(1)}`;
+      document.getElementById('valRough').textContent = tracker.liveScore.toFixed(1);
+      document.getElementById('valSpeed').textContent = `${tracker.speed.toFixed(1)} m/s`;
+      document.getElementById('valHead').textContent = `${headDeg.toFixed(0)}°`;
+      document.getElementById('valGps').textContent = tracker.useGpsEkf ? tracker.gpsStatus : 'OFF';
+      document.getElementById('valState').textContent = `${tracker.motionState} ${tracker.fs.toFixed(0)}Hz`;
+      document.getElementById('valKurt').textContent = `K: ${tracker.liveKurt.toFixed(1)}`;
+      document.getElementById('lblDist').textContent = `${tracker.distSkated.toFixed(0)} m skated`;
+      document.getElementById('blackoutStat').textContent = `Pos (${tracker.x.toFixed(1)}, ${tracker.z.toFixed(1)}) • Roughness ${tracker.liveScore.toFixed(1)}`;
     }
 
-    // UI Bindings
-    document.getElementById('btnStartLive').addEventListener('click', startLiveSensors);
-    document.getElementById('btnDemo').addEventListener('click', startAutonomousDemo);
-    document.getElementById('btnReset').addEventListener('click', () => { stopAll(); clearVisuals(); engine.reset(); });
+    // Bind Controls
+    document.getElementById('btnStartLive').addEventListener('click', startLive);
+    document.getElementById('btnDemo').addEventListener('click', startFreeRoamDemo);
+    document.getElementById('btnReset').addEventListener('click', () => { stopAll(); clearVisuals(); tracker.reset(); });
+    document.getElementById('btnGpsToggle').addEventListener('click', e => {
+      tracker.useGpsEkf = !tracker.useGpsEkf;
+      e.target.textContent = `GPS EKF: ${tracker.useGpsEkf ? 'ON' : 'OFF'}`;
+    });
     document.getElementById('btnCamMode').addEventListener('click', e => {
       followCam = !followCam;
       e.target.textContent = `Follow Cam: ${followCam ? 'ON' : 'OFF'}`;
     });
-    document.getElementById('btnBlackout').addEventListener('click', () => {
-      document.getElementById('blackout').classList.add('active');
+    document.getElementById('selHeading').addEventListener('change', e => {
+      tracker.anchorHeadingRad = parseFloat(e.target.value) * Math.PI / 180;
+      if (tracker.state === 'IDLE') { tracker.psi = tracker.anchorHeadingRad; tracker.syncSkaterBeacon(); }
     });
-    document.getElementById('blackout').addEventListener('dblclick', () => {
-      document.getElementById('blackout').classList.remove('active');
+    document.getElementById('rngGain').addEventListener('input', e => {
+      tracker.strideGain = parseFloat(e.target.value);
+      document.getElementById('lblGain').textContent = `${tracker.strideGain.toFixed(2)}×`;
     });
-    // Also support fast double-tap on touchscreens
+
+    document.getElementById('btnBlackout').addEventListener('click', () => document.getElementById('blackout').classList.add('active'));
+    document.getElementById('blackout').addEventListener('dblclick', () => document.getElementById('blackout').classList.remove('active'));
     let lastTap = 0;
     document.getElementById('blackout').addEventListener('touchend', () => {
       const now = Date.now();
@@ -979,21 +1067,14 @@
       lastTap = now;
     });
 
-    document.getElementById('rngInset').addEventListener('input', e => {
-      const v = parseFloat(e.target.value);
-      document.getElementById('lblInset').textContent = `${v.toFixed(2)}m`;
-      engine.rink = new OlympicRink(v);
-    });
-
     document.getElementById('btnExport').addEventListener('click', () => {
-      const rows = engine.recordedRows.length ? engine.recordedRows : JSON.parse(localStorage.getItem('lv_last_scan') || '[]');
-      if (!rows.length) { alert('No recorded ice scan data yet!'); return; }
-      const header = 't_sec,x_m,z_m,arc_s_m,roughness_0_100,kurtosis,speed_mps\n';
-      const body = rows.map(r => `${r.t},${r.x},${r.z},${r.s},${r.score},${r.kurt},${r.speed}`).join('\n');
+      if (!tracker.recordedRows.length) { alert('No recorded skate data yet!'); return; }
+      const header = 't_sec,x_m,z_m,heading_deg,roughness_0_100,kurtosis,speed_mps\n';
+      const body = tracker.recordedRows.map(r => `${r.t},${r.x},${r.z},${r.psi},${r.score},${r.kurt},${r.speed}`).join('\n');
       const blob = new Blob([header + body], { type: 'text/csv' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = `LeeValley_LiveScan_${Date.now()}.csv`;
+      a.href = url; a.download = `LeeValley_FreeRoam_${Date.now()}.csv`;
       a.click(); URL.revokeObjectURL(url);
     });
 
@@ -1005,19 +1086,18 @@
 
     (function animate(tMs) {
       requestAnimationFrame(animate);
-      if (followCam && engine.state === 'ACTIVE') {
-        const p = engine.lastPose;
-        const target = new THREE.Vector3(p.x, 1.0, p.z);
+      if (followCam && tracker.state === 'ACTIVE') {
+        const target = new THREE.Vector3(tracker.x, 0.8, tracker.z);
         controls.target.lerp(target, 0.08);
         const desiredCam = new THREE.Vector3(
-          p.x - Math.cos(p.yawRad) * 18,
+          tracker.x - Math.cos(tracker.psi) * 16,
           14,
-          p.z - Math.sin(p.yawRad) * 18
+          tracker.z - Math.sin(tracker.psi) * 16
         );
         camera.position.lerp(desiredCam, 0.05);
       }
       controls.update();
-      drawMiniAndScope(tMs);
+      drawHUD(tMs);
       renderer.render(scene, camera);
     })(0);
   </script>
